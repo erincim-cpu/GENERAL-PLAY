@@ -412,7 +412,7 @@ const STEP=1/30;
 function mkRng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const hyp=(a,b)=>Math.sqrt(a*a+b*b);
 /* 8.2 · şeritler ve kale savunması */
-const LANE_GAP=3.5,LANE_MERGE=2.5,LANES=[7-LANE_GAP,7,7+LANE_GAP],LANE_N=['Kuzey köprüsü','Orta köprü','Güney geçidi'],LANE_S=['K','O','G'],RIV=[9.3,10.7],FORD=2,FORD_MUL=.6;
+const LANE_GAP=3.5,LANE_MERGE=3.5,LANES=[7-LANE_GAP,7,7+LANE_GAP],LANE_N=['Kuzey köprüsü','Orta köprü','Güney geçidi'],LANE_S=['K','O','G'],RIV=[9.3,10.7],FORD=2,FORD_MUL=.6;
 const BASE_DMG=14,BASE_RNG=3.2,BASE_RATE=1.2;
 /* 8.8.1 · dokun-yerleştir: birlik kendi yarında DZ aralığına, arazi TZ aralığına (bölge merkezi) kurulur; mavi için x, kızıl için 20-x */
 const DZ=[3.8,7.2],TZ=[5,11];
@@ -1002,10 +1002,10 @@ else{ell(q.x,q.y-4,9,5,'#8a7a46');ell(q.x+5,q.y-7,6,4,'#9c8a52');}}
 if(p===P_VERT){/* full rectangular visual field; no dark polygon border */}
 }
 const TCACHE={};
-function terrainFor(k0){const key=k0+(p===P_ISO?':i':':corner:'+VS+':'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
+function terrainFor(k0){const key=k0+(p===P_ISO?':i':':corner3:'+VS+':'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
 function sandbags(from,to){for(let a=from;a<to;a+=.32){ell(Math.cos(a)*48,Math.sin(a)*16+6,7,4,'#a8996c');ctx.strokeStyle='#6b603f';ctx.lineWidth=1;ctx.stroke();}}
 function base(team){
-const q=p(BASE[team],7);ctx.save();ctx.translate(q.x,q.y);if(p===P_VERT)ctx.scale(1.2,1.2);ell(0,9,BKI.b0?44:56,BKI.b0?13:18,BKI.b0?'#2a271b99':'#2a271b');
+const q=p(BASE[team],7);ctx.save();ctx.translate(q.x,q.y);if(p===P_VERT)ctx.scale(1.55,1.55);ell(0,9,BKI.b0?44:56,BKI.b0?13:18,BKI.b0?'#2a271b99':'#2a271b');
 const hr=B.max&&B.max[team]?B.hp[team]/B.max[team]:1,bs=hr>.66?'b0':hr>.33?'b1':hr>0?'b2':'b3',bim=(BKI[bs]&&BKI[bs][team])||(SPR.bunker&&SPR.bunker[team]);let topY=-116;
 if(SP3I.hq){topY=hq3(team,hr);}else if(bim){const d=BKD[bs]||SPD.bunker;ctx.save();if(team)ctx.scale(-1,1);ctx.drawImage(bim,-d.w/2,-d.h+16,d.w,d.h);if(B.bhit&&B.time-B.bhit[team]<.1){ctx.globalAlpha=.55;ctx.drawImage(tintImg(bim,'w'),-d.w/2,-d.h+16,d.w,d.h);ctx.globalAlpha=1;}ctx.restore();topY=-d.h+4;}else{
 sandbags(Math.PI,Math.PI*2);
@@ -1065,7 +1065,7 @@ const V=VIEW,sh=B.shake||0,shx=sh?(Math.random()-.5)*sh:0,shy=sh?(Math.random()-
 ctx.drawImage(terrainFor(B.map),-250,-250);
 for(const cr of B.craters){ell(cr.x,cr.y+1,cr.r+2,cr.r*.45+1,'#8c8463');ell(cr.x,cr.y,cr.r,cr.r*.45,'#3a3626');}
 drawZones();drawLanes();ruler();base(0);base(1);
-US=1.4;B.dead.forEach(drawDead);[...B.units].sort((a,b)=>p(a.x,a.y).y-p(b.x,b.y).y).forEach(drawUnit);US=1.12;
+US=1.8;B.dead.forEach(drawDead);[...B.units].sort((a,b)=>p(a.x,a.y).y-p(b.x,b.y).y).forEach(drawUnit);US=1.12;
 for(const b of B.shots){const t=1-b.life/b.max,x=b.x+(b.tx-b.x)*t,y=b.y+(b.ty-b.y)*t-(b.kind==='gun'?Math.sin(Math.PI*t)*70:b.kind==='mortar'?Math.sin(Math.PI*t)*120:0);
 if(b.kind==='gun'||b.kind==='mortar')ell(x,y,b.kind==='mortar'?3:4,b.kind==='mortar'?2.4:3,'#2a2a22');else if(b.kind==='ltank'||b.kind==='mtank'||b.kind==='atgun')ell(x,y,3.5,2.5,'#ffd27a');else if(b.kind==='at'){ell(x,y,3.2,2.4,'#ffb35a');ell(x,y,6,4,'#ffb35a44');}
 else if(b.kind!=='cav'){const dx=b.tx-b.x,dy=b.ty-b.y,L=hyp(dx,dy)||1;line(x,y,x-dx/L*16,y-dy/L*16,5,'#ffd27a44');line(x,y,x-dx/L*12,y-dy/L*12,2,'#fff1c0');}}
@@ -1118,7 +1118,7 @@ let VIEW={x0:232,y0:105,s:960/660};const field=$('field');
 function fit(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
 /* 8.9.2 · kamera: arena genişliği ekranı doldurur; dikey ölçek (VS) alanın oranına göre 34–58 arası ayarlanır, üstte karargâh payı */
 {const w=48*(ARENA[1]-ARENA[0])+5*(ARENA[3]-ARENA[2])+16;VS=Math.max(5,Math.min(65,(w*r.height/r.width-130)/(.85*(ARENA[1]-ARENA[0])+.65*(ARENA[3]-ARENA[2]))));}
-const P=[p(ARENA[0],ARENA[2]),p(ARENA[1],ARENA[2]),p(ARENA[1],ARENA[3]),p(ARENA[0],ARENA[3])],mnx=Math.min(...P.map(v=>v.x))-8,mxx=Math.max(...P.map(v=>v.x))+8,mny=Math.min(...P.map(v=>v.y))-118,mxy=Math.max(...P.map(v=>v.y))+12;
+const P=[p(ARENA[0],ARENA[2]),p(ARENA[1],ARENA[2]),p(ARENA[1],ARENA[3]),p(ARENA[0],ARENA[3])],mnx=Math.min(...P.map(v=>v.x))-8,mxx=Math.max(...P.map(v=>v.x))+8,mny=Math.min(...P.map(v=>v.y))-155,mxy=Math.max(...P.map(v=>v.y))+12;
 let vw=mxx-mnx,vh=mxy-mny;const ar=r.height/r.width;if(vh/vw<ar)vh=vw*ar;else vw=vh/ar;VIEW={x0:(mnx+mxx)/2-vw/2,y0:(mny+mxy)/2-vh/2,s:c.width/vw};if(B)draw();}
 const fieldRO=new ResizeObserver(fit);fieldRO.observe(field);
 
