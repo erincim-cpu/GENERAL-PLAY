@@ -478,7 +478,7 @@ const ARENA=[1.2,18.8,1.8,12.2];
    Yalnız ekran koordinatı üretir (atış ve efekt konumu); savaş kurallarına girmez. */
 const P_ISO=(x,y,z=0)=>({x:450+(x-y)*36,y:60+(x+y)*18-z});
 let VS=38;/* 8.9.2: dikey ölçek; arayüz alanın oranına göre ayarlar (yalnız çizim) */
-const P_VERT=(x,y,z=0)=>({x:558+(x-10)*48+(y-7)*5,y:345-(x-10)*5+(y-7)*VS-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
+const P_VERT=(x,y,z=0)=>({x:558+(x-10)*48+(y-7)*5,y:345-(x-10)*VS*.85+(y-7)*VS*.65-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
 let p=P_VERT;
 const big=t=>t==='heavy'||t==='gun'||t==='atgun'||t==='aa'||t==='acar'||t==='ltank'||t==='mtank';
 const lvFor=(team,k)=>B.mode==='pvp'?1:team?B.L.lv:B.lv0[k];
@@ -999,10 +999,10 @@ if(M.tree==='dead'){line(q.x,q.y,q.x+1,q.y-26,3,'#3a3226');line(q.x+1,q.y-18,q.x
 else if(M.tree==='green'){ell(q.x,q.y,10,4,'#2f3a22');line(q.x,q.y,q.x,q.y-12,3,'#4a3a26');ell(q.x,q.y-20,11,12,'#3f5a2e');ell(q.x-3,q.y-24,7,7,'#56733d');}
 else if(M.tree==='pine'){line(q.x,q.y,q.x,q.y-8,3,'#4a3a26');poly([[q.x-11,q.y-6],[q.x,q.y-34],[q.x+11,q.y-6]],'#2f4a3a','#22362a');poly([[q.x-6,q.y-22],[q.x,q.y-36],[q.x+6,q.y-22]],'#f2f4f0',null);}
 else{ell(q.x,q.y-4,9,5,'#8a7a46');ell(q.x+5,q.y-7,6,4,'#9c8a52');}}
-if(p===P_VERT)natEdge();
+if(p===P_VERT){/* full rectangular visual field; no dark polygon border */}
 }
 const TCACHE={};
-function terrainFor(k0){const key=k0+(p===P_ISO?':i':':wide:'+VS+':'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
+function terrainFor(k0){const key=k0+(p===P_ISO?':i':':corner:'+VS+':'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
 function sandbags(from,to){for(let a=from;a<to;a+=.32){ell(Math.cos(a)*48,Math.sin(a)*16+6,7,4,'#a8996c');ctx.strokeStyle='#6b603f';ctx.lineWidth=1;ctx.stroke();}}
 function base(team){
 const q=p(BASE[team],7);ctx.save();ctx.translate(q.x,q.y);if(p===P_VERT)ctx.scale(1.2,1.2);ell(0,9,BKI.b0?44:56,BKI.b0?13:18,BKI.b0?'#2a271b99':'#2a271b');
@@ -1117,7 +1117,7 @@ return BIMG[i]=scene(L.map,u,L.pool.bomber?[[600,335,1]]:[],[1],[440,300,500,215
 let VIEW={x0:232,y0:105,s:960/660};const field=$('field');
 function fit(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
 /* 8.9.2 · kamera: arena genişliği ekranı doldurur; dikey ölçek (VS) alanın oranına göre 34–58 arası ayarlanır, üstte karargâh payı */
-{const w=48*(ARENA[1]-ARENA[0])+5*(ARENA[3]-ARENA[2])+16;VS=Math.max(8,Math.min(65,(w*r.height/r.width-130-5*(ARENA[1]-ARENA[0]))/(ARENA[3]-ARENA[2])));}
+{const w=48*(ARENA[1]-ARENA[0])+5*(ARENA[3]-ARENA[2])+16;VS=Math.max(5,Math.min(65,(w*r.height/r.width-130)/(.85*(ARENA[1]-ARENA[0])+.65*(ARENA[3]-ARENA[2]))));}
 const P=[p(ARENA[0],ARENA[2]),p(ARENA[1],ARENA[2]),p(ARENA[1],ARENA[3]),p(ARENA[0],ARENA[3])],mnx=Math.min(...P.map(v=>v.x))-8,mxx=Math.max(...P.map(v=>v.x))+8,mny=Math.min(...P.map(v=>v.y))-118,mxy=Math.max(...P.map(v=>v.y))+12;
 let vw=mxx-mnx,vh=mxy-mny;const ar=r.height/r.width;if(vh/vw<ar)vh=vw*ar;else vw=vh/ar;VIEW={x0:(mnx+mxx)/2-vw/2,y0:(mny+mxy)/2-vh/2,s:c.width/vw};if(B)draw();}
 const fieldRO=new ResizeObserver(fit);fieldRO.observe(field);
