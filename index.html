@@ -13,7 +13,7 @@ html,body{margin:0;background:#12110c}
 body{display:flex;justify-content:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>@media (orientation:landscape){html,body{width:100%;height:100%;overflow:hidden}body #g{max-width:none;width:100vw;height:100dvh;min-height:0;border:0;border-radius:0}body #g.inbattle .field{min-height:0}body #g.inbattle .page.active{gap:2px;padding:0}}</style></head>
+<style>@media (orientation:landscape){html,body{width:100%;height:100%;overflow:hidden}body #g{max-width:none;width:100vw;height:100dvh;min-height:0;border:0;border-radius:0}body #g.inbattle .field{min-height:0}body #g.inbattle .page.active{gap:2px;padding:0}}</style><style>@media (orientation:landscape){#g .page.active[data-page=battle]>.hud{padding:2px 6px;gap:4px}#g .hud .hbtn{height:27px}#g .page.active[data-page=battle]>.crow{flex-direction:row;align-items:center;justify-content:center;padding:2px 6px;gap:6px}#g .crow .bc{width:min(52vw,390px);gap:3px}#g .crow .bc button,#g .pvpm .crow .bc button{height:42px;aspect-ratio:auto;border-radius:5px}#g .crow .erow{width:min(43vw,310px)}#g .crow .ebar{height:23px}#g .crow .ebar span{line-height:21px}#g .crow .eco{min-height:28px}#g .crow .tsl .tslot .terr{height:32px;width:55px}#g .crow.flip{transform:none}#g .field .cap{display:none}}</style></head>
 <body>
 <div id="g">
 <style>
@@ -478,7 +478,7 @@ const ARENA=[1.2,18.8,1.8,12.2];
    Yalnız ekran koordinatı üretir (atış ve efekt konumu); savaş kurallarına girmez. */
 const P_ISO=(x,y,z=0)=>({x:450+(x-y)*36,y:60+(x+y)*18-z});
 let VS=38;/* 8.9.2: dikey ölçek; arayüz alanın oranına göre ayarlar (yalnız çizim) */
-const P_VERT=(x,y,z=0)=>({x:558+(x-10)*44+(y-7)*15,y:345-(x-10)*20+(y-7)*24-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
+const P_VERT=(x,y,z=0)=>({x:558+(x-10)*48+(y-7)*5,y:345-(x-10)*5+(y-7)*VS-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
 let p=P_VERT;
 const big=t=>t==='heavy'||t==='gun'||t==='atgun'||t==='aa'||t==='acar'||t==='ltank'||t==='mtank';
 const lvFor=(team,k)=>B.mode==='pvp'?1:team?B.L.lv:B.lv0[k];
@@ -1002,7 +1002,7 @@ else{ell(q.x,q.y-4,9,5,'#8a7a46');ell(q.x+5,q.y-7,6,4,'#9c8a52');}}
 if(p===P_VERT)natEdge();
 }
 const TCACHE={};
-function terrainFor(k0){const key=k0+(p===P_ISO?':i':':diagonalXL:'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
+function terrainFor(k0){const key=k0+(p===P_ISO?':i':':wide:'+VS+':'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
 function sandbags(from,to){for(let a=from;a<to;a+=.32){ell(Math.cos(a)*48,Math.sin(a)*16+6,7,4,'#a8996c');ctx.strokeStyle='#6b603f';ctx.lineWidth=1;ctx.stroke();}}
 function base(team){
 const q=p(BASE[team],7);ctx.save();ctx.translate(q.x,q.y);if(p===P_VERT)ctx.scale(1.2,1.2);ell(0,9,BKI.b0?44:56,BKI.b0?13:18,BKI.b0?'#2a271b99':'#2a271b');
@@ -1117,7 +1117,7 @@ return BIMG[i]=scene(L.map,u,L.pool.bomber?[[600,335,1]]:[],[1],[440,300,500,215
 let VIEW={x0:232,y0:105,s:960/660};const field=$('field');
 function fit(){const r=field.getBoundingClientRect();if(!r.width||!r.height)return;const d=Math.min(2,window.devicePixelRatio||1);c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
 /* 8.9.2 · kamera: arena genişliği ekranı doldurur; dikey ölçek (VS) alanın oranına göre 34–58 arası ayarlanır, üstte karargâh payı */
-{const wa=(ARENA[3]-ARENA[2])*46+16,want=wa*r.height/r.width,v=Math.max(34,Math.min(80,Math.round((want-130)/(ARENA[1]-ARENA[0]))));if(v!==VS)VS=v;}
+{const w=48*(ARENA[1]-ARENA[0])+5*(ARENA[3]-ARENA[2])+16;VS=Math.max(8,Math.min(65,(w*r.height/r.width-130-5*(ARENA[1]-ARENA[0]))/(ARENA[3]-ARENA[2])));}
 const P=[p(ARENA[0],ARENA[2]),p(ARENA[1],ARENA[2]),p(ARENA[1],ARENA[3]),p(ARENA[0],ARENA[3])],mnx=Math.min(...P.map(v=>v.x))-8,mxx=Math.max(...P.map(v=>v.x))+8,mny=Math.min(...P.map(v=>v.y))-118,mxy=Math.max(...P.map(v=>v.y))+12;
 let vw=mxx-mnx,vh=mxy-mny;const ar=r.height/r.width;if(vh/vw<ar)vh=vw*ar;else vw=vh/ar;VIEW={x0:(mnx+mxx)/2-vw/2,y0:(mny+mxy)/2-vh/2,s:c.width/vw};if(B)draw();}
 const fieldRO=new ResizeObserver(fit);fieldRO.observe(field);
