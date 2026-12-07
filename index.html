@@ -478,7 +478,7 @@ const ARENA=[1.2,18.8,1.8,12.2];
    Yalnız ekran koordinatı üretir (atış ve efekt konumu); savaş kurallarına girmez. */
 const P_ISO=(x,y,z=0)=>({x:450+(x-y)*36,y:60+(x+y)*18-z});
 let VS=38;/* 8.9.2: dikey ölçek; arayüz alanın oranına göre ayarlar (yalnız çizim) */
-const P_VERT=(x,y,z=0)=>({x:558+(y-7)*46,y:345-(x-10)*VS-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
+const P_VERT=(x,y,z=0)=>({x:558+(x-10)*42+(y-7)*19,y:345-(x-10)*12+(y-7)*30-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
 let p=P_VERT;
 const big=t=>t==='heavy'||t==='gun'||t==='atgun'||t==='aa'||t==='acar'||t==='ltank'||t==='mtank';
 const lvFor=(team,k)=>B.mode==='pvp'?1:team?B.L.lv:B.lv0[k];
@@ -1002,7 +1002,7 @@ else{ell(q.x,q.y-4,9,5,'#8a7a46');ell(q.x+5,q.y-7,6,4,'#9c8a52');}}
 if(p===P_VERT)natEdge();
 }
 const TCACHE={};
-function terrainFor(k0){const key=k0+(p===P_ISO?':i':':v'+VS+':'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
+function terrainFor(k0){const key=k0+(p===P_ISO?':i':':diagonal:'+BASE[0]+':'+LANES[0]);if(!TCACHE[key]){const cv=document.createElement('canvas');cv.width=1400;cv.height=1150;const m=ctx;ctx=cv.getContext('2d');ctx.translate(250,250);terrain(MAPS[k0]);ctx=m;TCACHE[key]=cv;}return TCACHE[key];}
 function sandbags(from,to){for(let a=from;a<to;a+=.32){ell(Math.cos(a)*48,Math.sin(a)*16+6,7,4,'#a8996c');ctx.strokeStyle='#6b603f';ctx.lineWidth=1;ctx.stroke();}}
 function base(team){
 const q=p(BASE[team],7);ctx.save();ctx.translate(q.x,q.y);if(p===P_VERT)ctx.scale(1.2,1.2);ell(0,9,BKI.b0?44:56,BKI.b0?13:18,BKI.b0?'#2a271b99':'#2a271b');
