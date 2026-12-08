@@ -12,7 +12,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
 const colors={cloth:[119,113,79],seam:[87,82,59],pants:[108,105,75],leather:[84,65,44],strap:[139,112,72],pack:[138,122,85],roll:[154,141,108],boot:[60,46,34],steel:[82,88,73],rim:[62,67,57],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
-function render(dir,state,frame,white=false){
+function render(dir,state,frame,white=false,team=null){
  if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
  dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
  const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
@@ -114,18 +114,19 @@ function render(dir,state,frame,white=false){
  }
  const tip=[right[0]+.07,right[1]+.23+swing*.29,right[2]+.40-swing*.20];
  link(right,tip,.018,.025,colors.buck);link([right[0]-.05,right[1],right[2]],[right[0]+.06,right[1],right[2]],.022,.022,saddle);
+ if(team===0||team===1){const mark=team===0?[66,158,255]:[245,76,68];ell([headR[0],headR[1],headR[2]+.033],.145,.145,.025,mark,[0,0,1],5,20);for(const side of [-1,1])ell([side*.205,chest[1],z+.84],.101,.098,.032,mark);}
  faces.sort((a,b)=>a.depth-b.depth);
  for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
  return cv;
 }
-function sprite(dir,state,frame){
- const key=dir+':'+state+':'+frame;if(cache.has(key))return cache.get(key);
- const source=render(dir,state,frame),small=document.createElement('canvas');small.width=small.height=128;
- small.getContext('2d').drawImage(source,0,0,128,128);cache.set(key,small);
+function sprite(dir,state,frame,team=null){
+ const key=dir+':'+state+':'+frame+':'+team;if(cache.has(key))return cache.get(key);
+ const source=render(dir,state,frame,false,team),small=document.createElement('canvas');small.width=small.height=128;
+ small.getContext('2d').drawImage(source,0,0,128,128);if(cache.size>=384)cache.delete(cache.keys().next().value);cache.set(key,small);
  return small;
 }
 function direction(dx,dy,fallback=0){return Math.hypot(dx,dy)<.03?fallback:(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))+8)%8;}
-function draw(g,dir,state,frame,scale=104){g.drawImage(sprite(dir,state,frame),-scale/2,-ANCHOR/N*scale,scale,scale);}
+function draw(g,dir,state,frame,scale=104,team=null){g.drawImage(sprite(dir,state,frame,team),-scale/2,-ANCHOR/N*scale,scale,scale);}
 function sheet(dir,white=true){
  const out=document.createElement('canvas');out.width=8*N;out.height=5*N;const g=out.getContext('2d');if(white){g.fillStyle='white';g.fillRect(0,0,out.width,out.height);}
  Object.entries(counts).forEach(([state,n],row)=>{for(let i=0;i<n;i++)g.drawImage(render(dir,state,i,false),i*N,row*N);});return out;
