@@ -59,17 +59,21 @@ async function load(files){
 }
 root.GeneralPilot=Object.freeze({load,toggle,indexZip,crc32,get ready(){return urls.length===8;},get enabled(){return enabled;}});
 function panel(){
- if(new URLSearchParams(location.search).get('graphics')!=='2')return;
- const wrap=document.createElement('div');wrap.style.cssText='position:fixed;z-index:99999;top:8px;right:8px;max-width:270px;color:#fff;background:#263127;padding:8px;border:1px solid #87977d;border-radius:8px;font:12px system-ui;';
- const title=document.createElement('button');title.textContent='V2 Grafik Testi';title.style.cssText='font:inherit;padding:6px;color:white;background:#46543f;border:1px solid #89967d;border-radius:4px;';
- const body=document.createElement('div');body.hidden=true;const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='.zip,.webp';input.style.cssText='display:block;width:240px;margin:10px 0;';
- const status=document.createElement('p');status.textContent='Pilot ZIP dosyasını seçin.';status.style.margin='6px 0';
- const button=document.createElement('button');button.textContent='V1 / V2';button.disabled=true;
- const close=document.createElement('button');close.textContent='Kapat';close.onclick=()=>body.hidden=true;
- title.onclick=()=>body.hidden=!body.hidden;
- input.onchange=async()=>{input.disabled=true;button.disabled=true;status.textContent='Atlaslar kontrol ediliyor…';try{await load([...input.files]);status.textContent='V2 aktif · Tüfekli piyade';}catch(e){status.textContent=e.message;}finally{input.disabled=false;button.disabled=!root.GeneralPilot.ready;}};
- button.onclick=()=>{const on=toggle(!enabled);status.textContent=on?'V2 aktif · Tüfekli piyade':'V1 aktif';};
- body.append(input,status,button,close);wrap.append(title,body);document.body.append(wrap);
+ const wrap=document.getElementById('v2Panel'),menu=document.getElementById('v2MenuBtn'),battle=document.getElementById('v2BattleBtn');
+ const input=document.getElementById('v2Files'),status=document.getElementById('v2Status'),button=document.getElementById('v2Toggle'),close=document.getElementById('v2Close');
+ if(!wrap||!menu||!battle||!input||!status||!button||!close)return;
+ if(!root.GeneralGraphicsV2){status.textContent='V2 motoru yüklenemedi. Sayfayı yenileyin.';return;}
+ let busy=false;
+ function sync(){for(const t of [menu,battle]){t.textContent=enabled?'V2 ON':'V2';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent=enabled?'V1 grafiğe dön':'V2 grafiğe geç';button.disabled=busy||!root.GeneralPilot.ready;}
+ function setOpen(open){wrap.hidden=!open;sync();}
+ menu.onclick=battle.onclick=e=>{e.stopPropagation();setOpen(wrap.hidden);};
+ close.onclick=e=>{e.stopPropagation();setOpen(false);};
+ wrap.addEventListener('pointerdown',e=>e.stopPropagation());
+ battle.addEventListener('pointerdown',e=>e.stopPropagation());
+ input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{await load([...input.files]);status.textContent='V2 aktif · Tüfekli piyade';}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
+ button.onclick=e=>{e.stopPropagation();const on=toggle(!enabled);status.textContent=on?'V2 aktif · Tüfekli piyade':'V1 aktif';sync();};
+ status.textContent='Pilot ZIP dosyasını seçin. Sadece tüfekli piyade değişir.';
+ sync();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
 })(window);
