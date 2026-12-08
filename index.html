@@ -26,6 +26,14 @@ body{display:flex;justify-content:center}
 #g .logo small{display:block;font-size:10px;color:#b9ad87;letter-spacing:3px}
 #g .wallet{font-size:11px;display:flex;gap:6px;font-weight:800;align-items:center}
 #g #sndBtn{padding:2px 6px;font-size:14px;line-height:1;min-width:0}
+#g #v2MenuBtn,#g #v2BattleBtn{background:#36523a;border:1px solid #a7cc8f;color:#f4ffe9;font-size:11px;padding:5px 7px;white-space:nowrap;line-height:1.15}
+#g #v2BattleBtn{position:absolute;right:6px;top:6px;z-index:4}
+#g #v2Panel{position:absolute;z-index:85;top:55px;right:8px;width:min(300px,calc(100% - 16px));max-height:calc(100% - 70px);overflow:auto;color:#f3ead0;background:#263127;border:1px solid #a7cc8f;border-radius:9px;padding:12px;box-shadow:0 8px 24px #000a;font-size:13px}
+#g #v2Panel[hidden]{display:none!important}
+#g #v2Panel input{max-width:100%;display:block;margin:10px 0;font:inherit}
+#g #v2Panel p{margin:8px 0;line-height:1.4}
+#g #v2Panel .v2actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:390px){#g .top .logo{font-size:13px;letter-spacing:0}#g .top .logo small{font-size:8px;letter-spacing:1px}#g .wallet{gap:3px}#g .wallet span{padding:4px 3px}#g #v2MenuBtn{padding:5px 5px}}
 #g #sndPanel{display:none;position:absolute;top:52px;right:8px;z-index:40;background:#2e2c1d;border:1px solid #8a7547;border-radius:8px;padding:10px 12px;width:190px;flex-direction:column;gap:8px;box-shadow:0 6px 18px #0008}
 #g #sndPanel.show{display:flex}
 #g #suTab{position:absolute;right:0;top:46%;z-index:60;padding:10px 5px;border-radius:8px 0 0 8px;background:linear-gradient(#a33a2c,#6d2219);border:1px solid #f0a08a;font-size:11px;letter-spacing:.08em;writing-mode:vertical-rl}
@@ -68,8 +76,9 @@ body{display:flex;justify-content:center}
 #g .stars .off{color:#5a5240}
 </style>
 
-<div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · v8.18</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
+<div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · v8.18</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="v2MenuBtn" type="button" aria-label="V2 Grafik Testi" aria-controls="v2Panel" aria-expanded="false">V2</button><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
 <button id="suTab" style="display:none" aria-label="Süper kullanıcı paneli">SU</button><div id="suPanel" aria-label="Süper kullanıcı"></div>
+<div id="v2Panel" hidden><b class="st">V2 GRAFİK TESTİ</b><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">Pilot ZIP veya 8 WebP dosyası</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" id="v2Close">Kapat</button></div></div>
 <div id="sndPanel"><b class="st">SES</b><label>Efektler <input type="range" id="sndFx" min="0" max="1" step=".05"></label><label>Müzik <input type="range" id="sndMu" min="0" max="1" step=".05"></label><small class="muted">En sola çekmek kapatır.</small></div>
 
 <div class="pages">
@@ -300,7 +309,7 @@ body{display:flex;justify-content:center}
 </style>
 <div class="hud"><button class="hbtn st" id="retreat">ÇIKIŞ</button><div class="hp blue"><i id="hb0"></i><span>MAVİ<b id="hp0">100%</b></span></div><div class="mid"><small id="battleMode"></small><b id="clockBox">⏱ <span id="clock">0:00</span></b><small id="goalTxt">Kaleyi yık</small></div><div class="hp red"><i id="hb1"></i><span><b id="hp1">100%</b>KIZIL</span></div><button class="hbtn" id="pause">Ⅱ</button></div>
 <div class="crow flip" id="row1"><div class="erow"><div class="ebar red"><i id="eb1"></i><span id="et1"></span></div><div class="tsl" id="tsl1"></div><button class="eco" id="eco1"></button></div><div class="bc" id="cards1"></div></div>
-<div class="field" id="field"><canvas id="arena" width="960" height="640"></canvas><span class="cap" id="battleStatus"></span></div>
+<div class="field" id="field"><canvas id="arena" width="960" height="640"></canvas><span class="cap" id="battleStatus"></span><button type="button" id="v2BattleBtn" aria-label="V2 Grafik Testi" aria-controls="v2Panel" aria-expanded="false">V2</button></div>
 <div class="crow" id="row0"><div class="erow"><div class="ebar"><i id="eb0"></i><span id="et0"></span></div><div class="tsl" id="tsl0"></div><button class="eco" id="eco0"></button></div><div class="bc" id="cards0"></div></div>
 <div class="result" id="result"><div class="box"><h2 class="st" id="resTitle"></h2><div class="bigstars stars" id="resStars"></div><p class="muted" id="resText" style="font-size:13px"></p><div class="mode"><button class="brass" id="resMain"></button><button id="resAlt"></button></div></div></div>
 </section>
@@ -394,7 +403,7 @@ window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,
 <script src="assets/asset16-directional.js"></script>
 <script src="assets/graphics-v2.js"></script>
 <script src="assets/graphics-v2-config.js"></script>
-<script src="assets/graphics-v2-pilot.js"></script>
+<script src="assets/graphics-v2-pilot.js?v=4"></script>
 <script>
 /* 8.5 · SPRITE SHEET'LER: dışarıda üretilen kare kare animasyonlar (0 = mavi, 1 = kızıl). SHM: kare sayısı, kare boyu, ölçek, taban hizası. */
 const SHM={"rifle": {"walk": {"n": 6, "fw": 167.0, "fh": 200, "s": 0.3109, "by": 196, "top": 4}, "attack": {"n": 4, "fw": 192.0, "fh": 107, "s": 0.6061, "by": 102, "top": 4}, "death": {"n": 4, "fw": 203.75, "fh": 200, "s": 0.324, "by": 196, "top": 3}}, "mg": {"walk": {"n": 5, "fw": 174.0, "fh": 150, "s": 0.3944, "by": 145, "top": 4}, "attack": {"n": 2, "fw": 272.0, "fh": 168, "s": 0.2875, "by": 163, "top": 4}, "death": {"n": 4, "fw": 244.0, "fh": 176, "s": 0.3356, "by": 171, "top": 4}}, "cav": {"walk": {"n": 4, "fw": 288.0, "fh": 194, "s": 0.3978, "by": 189, "top": 4}, "attack": {"n": 4, "fw": 234.0, "fh": 200, "s": 0.4021, "by": 196, "top": 3}, "death": {"n": 4, "fw": 214.0, "fh": 200, "s": 0.4114, "by": 196, "top": 22}}, "gun": {"move": {"n": 4, "fw": 280.0, "fh": 141, "s": 0.3387, "by": 136, "top": 4}, "attack": {"n": 2, "fw": 280.0, "fh": 141, "s": 0.3373, "by": 136, "top": 4}}, "acar": {"move": {"n": 4, "fw": 236.0, "fh": 133, "s": 0.3507, "by": 128, "top": 4}, "attack": {"n": 2, "fw": 286.0, "fh": 172, "s": 0.2868, "by": 167, "top": 4}}, "ltank": {"move": {"n": 4, "fw": 230.0, "fh": 144, "s": 0.3744, "by": 139, "top": 4}, "attack": {"n": 3, "fw": 324.0, "fh": 184, "s": 0.2992, "by": 179, "top": 4}}, "mtank": {"move": {"n": 4, "fw": 248.0, "fh": 122, "s": 0.4126, "by": 117, "top": 4}, "attack": {"n": 2, "fw": 452.0, "fh": 173, "s": 0.3098, "by": 168, "top": 24}}, "bomber": {"fly": {"n": 4, "fw": 212.0, "fh": 87, "s": 0.4286, "by": 82, "top": 4}}};
