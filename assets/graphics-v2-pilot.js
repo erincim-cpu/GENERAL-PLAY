@@ -48,14 +48,19 @@ async function optimize(blob){
  }finally{URL.revokeObjectURL(url);}
 }
 let urls=[],enabled=false;
-function toggle(on){enabled=!!on&&urls.length===8;root.GeneralGraphicsV2.register('rifle',{cell:128,anchor:330/512,urls:enabled?urls:Array(8).fill(null)});return enabled;}
+const DB='general-v2-local',STORE='packs',KEY='rifle-v1';
+function dbOpen(){return new Promise((ok,bad)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{req.result.createObjectStore(STORE);};req.onsuccess=()=>ok(req.result);req.onerror=()=>bad(req.error);req.onblocked=()=>bad(Error('Depolama kilitli'));});}
+async function stored(write,value){const db=await dbOpen();try{return await new Promise((ok,bad)=>{const tx=db.transaction(STORE,write?'readwrite':'readonly'),store=tx.objectStore(STORE),req=write?store.put(value,KEY):store.get(KEY);tx.oncomplete=()=>ok(req.result);tx.onerror=()=>bad(tx.error);tx.onabort=()=>bad(tx.error);});}finally{db.close();}}
+async function warm(){for(let d=0;d<8;d++)root.GeneralGraphicsV2.request('rifle',d);for(let i=0;i<150;i++){const status=root.GeneralGraphicsV2.status('rifle');if(status.every(x=>x.state==='ready'))return;if(status.some(x=>x.state==='failed'))throw Error('V2 atlası açılamadı.');await new Promise(ok=>setTimeout(ok,100));}throw Error('V2 atlası yüklenemedi.');}
+function toggle(on){enabled=!!on&&urls.length===8;root.GeneralGraphicsV2.register('rifle',{cell:128,anchor:330/512,urls:enabled?urls:Array(8).fill(null)});if(enabled)for(let d=0;d<8;d++)root.GeneralGraphicsV2.request('rifle',d);return enabled;}
+async function install(blobs){if(!Array.isArray(blobs)||blobs.length!==8||blobs.some(b=>!(b instanceof Blob)))throw Error('Kayıtlı paket geçersiz.');const next=blobs.map(b=>URL.createObjectURL(b)),old=urls,was=enabled;urls=next;toggle(true);try{await warm();}catch(e){urls=old;toggle(was);next.forEach(u=>URL.revokeObjectURL(u));throw e;}old.forEach(u=>URL.revokeObjectURL(u));}
+async function restore(){const saved=await stored(false);if(!saved)return false;await install(saved);return true;}
 async function load(files){
  let map;if(files.length===1&&/\.zip$/i.test(files[0].name))map=await unpack(files[0]);
  else {map=new Map();for(const f of files){const n=f.name.replace(/\.webp$/i,'').toUpperCase();if(dirs.includes(n))map.set(n,f);}}
  if(map.size!==8)throw Error('Sekiz yönün tümünü seçin.');
- const next=[];
- try{for(const d of dirs)next.push(URL.createObjectURL(await optimize(map.get(d))));}catch(e){next.forEach(u=>URL.revokeObjectURL(u));throw e;}
- const old=urls;urls=next;toggle(true);old.forEach(u=>URL.revokeObjectURL(u));return true;
+ const blobs=[];for(const d of dirs)blobs.push(await optimize(map.get(d)));
+ await install(blobs);try{await stored(true,blobs);return true;}catch(e){return false;}
 }
 root.GeneralPilot=Object.freeze({load,toggle,indexZip,crc32,get ready(){return urls.length===8;},get enabled(){return enabled;}});
 function panel(){
@@ -70,10 +75,10 @@ function panel(){
  close.onclick=e=>{e.stopPropagation();setOpen(false);};
  wrap.addEventListener('pointerdown',e=>e.stopPropagation());
  battle.addEventListener('pointerdown',e=>e.stopPropagation());
- input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{await load([...input.files]);status.textContent='V2 aktif · Tüfekli piyade';}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
+ input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{const saved=await load([...input.files]);status.textContent=saved?'V2 aktif · Paket bu tarayıcıya kaydedildi.':'V2 aktif · Tarayıcı kaydı yapılamadı; sonraki açılışta tekrar seçin.';}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
  button.onclick=e=>{e.stopPropagation();const on=toggle(!enabled);status.textContent=on?'V2 aktif · Tüfekli piyade':'V1 aktif';sync();};
- status.textContent='Pilot ZIP dosyasını seçin. Sadece tüfekli piyade değişir.';
- sync();
+ busy=true;input.disabled=true;status.textContent='Kayıtlı V2 paketi kontrol ediliyor…';sync();
+ restore().then(ok=>{status.textContent=ok?'V2 aktif · Önceki paket otomatik açıldı.':'Pilot ZIP dosyasını seçin. Sadece tüfekli piyade değişir.';}).catch(()=>{status.textContent='Kayıtlı paket yok veya okunamadı. Önceki ZIP dosyasını seçin.';}).finally(()=>{busy=false;input.disabled=false;sync();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
 })(window);
