@@ -1,24 +1,24 @@
 /* Local pilot pack import. Files remain in the browser. */
 (function(root){
 'use strict';
-const dirs=['N','NE','E','SE','S','SW','W','NW'],MAX=24*1024*1024;
+const dirs=['N','NE','E','SE','S','SW','W','NW'],TYPES=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar','ltank','mtank','heavy','fighter','bomber','zeppelin'],MAX=40*1024*1024;
 function indexZip(bytes){
  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),u16=p=>v.getUint16(p,true),u32=p=>v.getUint32(p,true);
  let end=-1;for(let p=bytes.length-22;p>=Math.max(0,bytes.length-65557);p--)if(u32(p)===0x06054b50&&p+22+u16(p+20)===bytes.length){end=p;break;}
  if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))throw Error('ZIP geçersiz.');
- const n=u16(end+10),size=u32(end+12),start=u32(end+16);if(n>100||start+size>end)throw Error('ZIP dizini geçersiz.');
+ const n=u16(end+10),size=u32(end+12),start=u32(end+16);if(n>300||start+size>end)throw Error('ZIP dizini geçersiz.');
  let p=start;const map=new Map();
  for(let j=0;j<n;j++){
   if(p+46>start+size||u32(p)!==0x02014b50)throw Error('ZIP kaydı bozuk.');
   const flags=u16(p+8),method=u16(p+10),crc=u32(p+16),compressed=u32(p+20),plain=u32(p+24),len=u16(p+28),extra=u16(p+30),comment=u16(p+32),off=u32(p+42);
   if(p+46+len+extra+comment>start+size)throw Error('ZIP adı bozuk.');
-  const name=new TextDecoder().decode(bytes.subarray(p+46,p+46+len)).split('/').pop().toUpperCase();p+=46+len+extra+comment;
-  const dir=name.replace(/\.WEBP$/,'');if(!dirs.includes(dir)||!name.endsWith('.WEBP'))continue;
-  if(map.has(dir)||flags&1||![0,8].includes(method)||plain>MAX||compressed>MAX||off+30>start||u32(off)!==0x04034b50)throw Error('ZIP atlas kaydı desteklenmiyor.');
+  const parts=new TextDecoder().decode(bytes.subarray(p+46,p+46+len)).split('/');const name=parts.pop().toUpperCase(),type=parts.length?parts.at(-1).toLowerCase():'rifle';p+=46+len+extra+comment;
+  const dir=name.replace(/\.WEBP$/,'');if(!dirs.includes(dir)||!name.endsWith('.WEBP')||!TYPES.includes(type))continue;const id=type+'/'+dir;
+  if(map.has(id)||flags&1||![0,8].includes(method)||plain>MAX||compressed>MAX||off+30>start||u32(off)!==0x04034b50)throw Error('ZIP atlas kaydı desteklenmiyor.');
   const begin=off+30+u16(off+26)+u16(off+28);if(begin+compressed>start)throw Error('ZIP atlas verisi eksik.');
-  map.set(dir,{method,plain,crc,data:bytes.subarray(begin,begin+compressed)});
+  map.set(id,{method,plain,crc,data:bytes.subarray(begin,begin+compressed)});
  }
- if(map.size!==8)throw Error('ZIP içinde 8 WebP yönü gerekli.');return map;
+ if(!map.size)throw Error('ZIP içinde WebP atlası bulunamadı.');for(const t of TYPES){const n=dirs.filter(d=>map.has(t+'/'+d)).length;if(n!==0&&n!==8)throw Error(t+': sekiz yön gerekli.');}return map;
 }
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;}
 async function unpack(file){
@@ -40,45 +40,54 @@ async function optimize(blob){
  const url=URL.createObjectURL(blob);
  try{
   const im=await new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(Error('Atlas açılamadı.'));im.src=url;});
-  if(im.naturalWidth!==2048||im.naturalHeight!==1280)throw Error('Atlas 2048 × 1280 olmalı.');
+  if(im.naturalWidth===1024&&im.naturalHeight===640)return blob;
+  if(im.naturalWidth!==2048||im.naturalHeight!==1280)throw Error('Atlas 2048 × 1280 veya 1024 × 640 olmalı.');
   const cv=document.createElement('canvas');cv.width=1024;cv.height=640;const g=cv.getContext('2d');
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   for(let r=0;r<5;r++)for(let c=0;c<8;c++)g.drawImage(im,c*256,r*256,256,256,c*128,r*128,128,128);
   const result=await new Promise(ok=>cv.toBlob(ok,'image/webp',.92));if(!result)throw Error('Atlas işlenemedi.');return result;
  }finally{URL.revokeObjectURL(url);}
 }
-let urls=[],enabled=false;
-const DB='general-v2-local',STORE='packs',KEY='rifle-v1';
+let packs=new Map(),enabled=false;
+const DB='general-v2-local',STORE='packs',KEY='all-v2';
 function dbOpen(){return new Promise((ok,bad)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{req.result.createObjectStore(STORE);};req.onsuccess=()=>ok(req.result);req.onerror=()=>bad(req.error);req.onblocked=()=>bad(Error('Depolama kilitli'));});}
-async function stored(write,value){const db=await dbOpen();try{return await new Promise((ok,bad)=>{const tx=db.transaction(STORE,write?'readwrite':'readonly'),store=tx.objectStore(STORE),req=write?store.put(value,KEY):store.get(KEY);tx.oncomplete=()=>ok(req.result);tx.onerror=()=>bad(tx.error);tx.onabort=()=>bad(tx.error);});}finally{db.close();}}
-async function warm(){for(let d=0;d<8;d++)root.GeneralGraphicsV2.request('rifle',d);for(let i=0;i<150;i++){const status=root.GeneralGraphicsV2.status('rifle');if(status.every(x=>x.state==='ready'))return;if(status.some(x=>x.state==='failed'))throw Error('V2 atlası açılamadı.');await new Promise(ok=>setTimeout(ok,100));}throw Error('V2 atlası yüklenemedi.');}
-function toggle(on){enabled=!!on&&urls.length===8;root.GeneralGraphicsV2.register('rifle',{cell:128,anchor:330/512,urls:enabled?urls:Array(8).fill(null)});if(enabled)for(let d=0;d<8;d++)root.GeneralGraphicsV2.request('rifle',d);return enabled;}
-async function install(blobs){if(!Array.isArray(blobs)||blobs.length!==8||blobs.some(b=>!(b instanceof Blob)))throw Error('Kayıtlı paket geçersiz.');const next=blobs.map(b=>URL.createObjectURL(b)),old=urls,was=enabled;urls=next;toggle(true);try{await warm();}catch(e){urls=old;toggle(was);next.forEach(u=>URL.revokeObjectURL(u));throw e;}old.forEach(u=>URL.revokeObjectURL(u));}
-async function restore(){const saved=await stored(false);if(!saved)return false;await install(saved);return true;}
-async function load(files){
- let map;if(files.length===1&&/\.zip$/i.test(files[0].name))map=await unpack(files[0]);
- else {map=new Map();for(const f of files){const n=f.name.replace(/\.webp$/i,'').toUpperCase();if(dirs.includes(n))map.set(n,f);}}
- if(map.size!==8)throw Error('Sekiz yönün tümünü seçin.');
- const blobs=[];for(const d of dirs)blobs.push(await optimize(map.get(d)));
- await install(blobs);try{await stored(true,blobs);return true;}catch(e){return false;}
+async function stored(write,value,key=KEY){const db=await dbOpen();try{return await new Promise((ok,bad)=>{const tx=db.transaction(STORE,write?'readwrite':'readonly'),store=tx.objectStore(STORE),req=write?store.put(value,key):store.get(key);tx.oncomplete=()=>ok(req.result);tx.onerror=()=>bad(tx.error);tx.onabort=()=>bad(tx.error);});}finally{db.close();}}
+function config(t,p){root.GeneralGraphicsV2.register(t,{cell:128,anchor:330/512,urls:enabled?p.urls:Array(8).fill(null)});}
+function toggle(on){enabled=!!on&&packs.size>0;for(const [t,p] of packs)config(t,p);if(enabled&&packs.has('rifle'))for(let d=0;d<8;d++)root.GeneralGraphicsV2.request('rifle',d);return enabled;}
+async function install(data){
+ if(!data||typeof data!=='object')throw Error('Paket geçersiz.');
+ const next=new Map();
+ try{for(const [t,blobs] of Object.entries(data)){if(!TYPES.includes(t)||!Array.isArray(blobs)||blobs.length!==8||blobs.some(b=>!(b instanceof Blob)))throw Error('Geçersiz atlas: '+t);next.set(t,{blobs,urls:blobs.map(b=>URL.createObjectURL(b))});}}
+ catch(e){for(const p of next.values())p.urls.forEach(u=>URL.revokeObjectURL(u));throw e;}
+ if(!next.size)throw Error('Boş paket.');
+ for(const [t,p] of next){const old=packs.get(t);packs.set(t,p);if(old)old.urls.forEach(u=>URL.revokeObjectURL(u));}
+ toggle(true);
 }
-root.GeneralPilot=Object.freeze({load,toggle,indexZip,crc32,get ready(){return urls.length===8;},get enabled(){return enabled;}});
+async function restore(){const saved=await stored(false);if(saved){await install(saved);return true;}const old=await stored(false,null,'rifle-v1');if(old){await install({rifle:old});return true;}return false;}
+async function load(files,progress=()=>{}){
+ let map;if(files.length===1&&/\.zip$/i.test(files[0].name))map=await unpack(files[0]);
+ else {map=new Map();for(const f of files){const n=f.name.replace(/\.webp$/i,'').toUpperCase();if(dirs.includes(n))map.set('rifle/'+n,f);}}
+ const data={};let done=0;
+ for(const t of TYPES){const found=dirs.filter(d=>map.has(t+'/'+d));if(!found.length)continue;if(found.length!==8)throw Error(t+': sekiz yön gerekli.');data[t]=[];for(const d of dirs){data[t].push(await optimize(map.get(t+'/'+d)));progress(++done,map.size);}}
+ await install(data);try{await stored(true,Object.fromEntries([...packs].map(([t,p])=>[t,p.blobs])));return true;}catch(e){return false;}
+}
+root.GeneralPilot=Object.freeze({load,toggle,indexZip,crc32,get ready(){return packs.size>0;},get enabled(){return enabled;},get count(){return packs.size;}});
 function panel(){
  const wrap=document.getElementById('v2Panel'),menu=document.getElementById('v2MenuBtn'),battle=document.getElementById('v2BattleBtn');
  const input=document.getElementById('v2Files'),status=document.getElementById('v2Status'),button=document.getElementById('v2Toggle'),close=document.getElementById('v2Close');
  if(!wrap||!menu||!battle||!input||!status||!button||!close)return;
  if(!root.GeneralGraphicsV2){status.textContent='V2 motoru yüklenemedi. Sayfayı yenileyin.';return;}
  let busy=false;
- function sync(){for(const t of [menu,battle]){t.textContent=enabled?'V2 ON':'V2';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent=enabled?'V1 grafiğe dön':'V2 grafiğe geç';button.disabled=busy||!root.GeneralPilot.ready;}
+ function sync(){for(const t of [menu,battle]){t.textContent=enabled?'V2 '+packs.size+'/16':'V2';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent=enabled?'V1 grafiğe dön':'V2 grafiğe geç';button.disabled=busy||!root.GeneralPilot.ready;}
  function setOpen(open){wrap.hidden=!open;sync();}
  menu.onclick=battle.onclick=e=>{e.stopPropagation();setOpen(wrap.hidden);};
  close.onclick=e=>{e.stopPropagation();setOpen(false);};
  wrap.addEventListener('pointerdown',e=>e.stopPropagation());
  battle.addEventListener('pointerdown',e=>e.stopPropagation());
- input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{const saved=await load([...input.files]);status.textContent=saved?'V2 aktif · Paket bu tarayıcıya kaydedildi.':'V2 aktif · Tarayıcı kaydı yapılamadı; sonraki açılışta tekrar seçin.';}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
- button.onclick=e=>{e.stopPropagation();const on=toggle(!enabled);status.textContent=on?'V2 aktif · Tüfekli piyade':'V1 aktif';sync();};
+ input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{const saved=await load([...input.files],(n,total)=>status.textContent='Atlaslar: '+n+'/'+total);status.textContent='V2 aktif · '+packs.size+'/16 birlik. '+(saved?'Kaydedildi.':'Tarayıcı kaydı yapılamadı.');}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
+ button.onclick=e=>{e.stopPropagation();const on=toggle(!enabled);status.textContent=on?'V2 aktif · '+packs.size+'/16 birlik':'V1 aktif';sync();};
  busy=true;input.disabled=true;status.textContent='Kayıtlı V2 paketi kontrol ediliyor…';sync();
- restore().then(ok=>{status.textContent=ok?'V2 aktif · Önceki paket otomatik açıldı.':'Pilot ZIP dosyasını seçin. Sadece tüfekli piyade değişir.';}).catch(()=>{status.textContent='Kayıtlı paket yok veya okunamadı. Önceki ZIP dosyasını seçin.';}).finally(()=>{busy=false;input.disabled=false;sync();});
+ restore().then(ok=>{status.textContent=ok?'V2 aktif · '+packs.size+'/16 birlik otomatik açıldı.':'16 birlikli V2 ZIP dosyasını seçin.';}).catch(()=>{status.textContent='Kayıtlı paket yok veya okunamadı. Önceki ZIP dosyasını seçin.';}).finally(()=>{busy=false;input.disabled=false;sync();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
 })(window);
