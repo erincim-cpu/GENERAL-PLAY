@@ -1115,17 +1115,8 @@ function a01Dead(d){
  a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),d.type==='zeppelin'?205:d.type==='fighter'?130:d.type==='heavy'?211:d.type==='mtank'?170:d.type==='ltank'?154:d.type==='acar'?148:d.type==='aa'?136:d.type==='atgun'?146:d.type==='gun'?142:d.type==='cav'?132:d.type==='mortar'?120:104);
 }
 
-const TEAM_RING=Object.freeze({rifle:[18,8],mg:[20,9],at:[21,9],storm:[18,8],cav:[28,12],mortar:[24,10],gun:[30,12],atgun:[31,12],aa:[30,12],acar:[32,13],ltank:[34,14],mtank:[38,15],heavy:[42,16]});
-function drawTeamRing(g,type,team){
- const dim=TEAM_RING[type];if(!dim)return;
- const [rx,ry]=dim;g.save();g.beginPath();g.ellipse(0,3,rx,ry,0,0,Math.PI*2);
- g.fillStyle=team===0?'rgba(77,163,255,.22)':'rgba(226,85,85,.22)';g.fill();
- g.strokeStyle='rgba(15,18,18,.82)';g.lineWidth=3.5;g.stroke();
- g.strokeStyle=team===0?'#4DA3FF':'#E25555';g.lineWidth=2;g.stroke();
- g.restore();
-}
 function soldier(u){
-TIER_NOW=tierOf(u.lv||1);const q=p(u.x,u.y),live=!!(B&&B.fx),T=live?B.time:0,tp=u.type,tk=big(tp);ctx.save();ctx.translate(q.x,q.y);drawTeamRing(ctx,tp,u.team);if(!directionalAsset(tp))ell(0,3,tk?29:16,8,'#1f1d1499');
+TIER_NOW=tierOf(u.lv||1);const q=p(u.x,u.y),live=!!(B&&B.fx),T=live?B.time:0,tp=u.type,tk=big(tp);ctx.save();ctx.translate(q.x,q.y);if(!directionalAsset(tp))ell(0,3,tk?29:16,8,'#1f1d1499');
 let ox=0,oy=0,rot=0,sx=1,sy=1;
 if(live){const hasS=!!walkState(tp)||!!SP3I[tp];if(u.mv&&!(hasS&&!tk)){if(tk){oy=Math.sin(T*30+u.ph)*.6;rot=Math.sin(T*7+u.ph)*.012;}else if(tp==='cav'){const g=Math.sin(T*13+u.ph);oy=-Math.abs(g)*3.4;rot=g*.05;sy=1+g*.03;}else{const g=Math.sin(T*9+u.ph);oy=-Math.abs(g)*2.6;rot=g*.035;}}
 else sy=1+Math.sin(T*2.2+u.ph)*.014;
