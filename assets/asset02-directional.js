@@ -11,7 +11,7 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
-const colors={cloth:[119,113,79],seam:[87,82,59],pants:[108,105,75],leather:[84,65,44],strap:[139,112,72],pack:[138,122,85],roll:[154,141,108],boot:[60,46,34],steel:[82,88,73],rim:[62,67,57],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
+const colors={cloth:[81,91,56],seam:[55,64,42],pants:[76,84,53],leather:[84,65,44],strap:[139,112,72],pack:[113,105,65],roll:[121,116,79],boot:[60,46,34],steel:[61,69,49],rim:[43,51,37],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
 function render(dir,state,frame,white=false){
  if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
  dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
@@ -24,7 +24,7 @@ function render(dir,state,frame,white=false){
  const bob=moving?(run?.07:.035)*(1-Math.cos(phase*2))/2:state==='idle'?.009*Math.sin(phase):0;
  const lean=run?.22:state==='walk'?.09:fire?.11:.03;
  const recoil=fire?[0,.035,.012,.045,.012,0][frame]:0;
- const lift=(v)=>{let [x,y,z]=v;const a=z*Math.sin(fall),b=z*Math.cos(fall);y=y*Math.cos(fall)-a+.75*Math.sin(fall);z=b+v[1]*Math.sin(fall)+.06*collapse;
+ const lift=(v)=>{let [x,y,z]=v;x*=1.18;z*=0.93;y+=Math.max(0,z-.80)*0.06*(moving?1:.45);v=[x,y,z];const a=z*Math.sin(fall),b=z*Math.cos(fall);y=y*Math.cos(fall)-a+.75*Math.sin(fall);z=b+v[1]*Math.sin(fall)+.06*collapse;
  return [x*c+y*s,x*s-y*c,z];};
  const project=a=>[N/2+a[0]*S,ANCHOR+(a[1]*E-a[2]*E)*S,a[1]*E+a[2]*E];
  function face(points,col){const world=points.map(lift),a=world[0],b=world[1],d=world[2];const normal=norm(cross(sub(b,a),sub(d,a)));const view=[0,E,E];if(dot(normal,view)<0)return;
@@ -76,8 +76,8 @@ function render(dir,state,frame,white=false){
  ell([0,head[1]+.092,head[2]-.021],.026,.041,.035,colors.skin);
  for(const x of [-.036,.036])ell([x,head[1]+.081,head[2]+.018],.014,.017,.009,colors.leather);
  ell([0,head[1]+.076,head[2]-.059],.028,.012,.007,colors.leather);
- ell([0,head[1]-.008,head[2]+.066],.127,.121,.105,colors.steel,[0,0,1],10,20);
- ell([0,head[1]+.003,head[2]+.015],.143,.143,.026,colors.rim,[0,0,1],5,20);
+ ell([0,head[1]-.008,head[2]+.066],0.148,0.139,0.096,colors.steel,[0,0,1],10,20);
+ ell([0,head[1]+.003,head[2]+.015],0.165,0.152,0.035,colors.rim,[0,0,1],5,20);
  // Arms: carry rifle across chest, shoulder it for firing, recoil then recover.
  const aim=fire?[.75,1,1,1,1,.75][frame]:.12;
  const stock=[.145,.10+aim*.06-recoil,1.16+bob+aim*.20], muzzle=[-.14*(1-aim),.89-recoil,1.07+bob+aim*.31];
@@ -99,6 +99,9 @@ function render(dir,state,frame,white=false){
  box([-.224,-.025,hipZ+.10],.13,.19,.21,colors.pack);
  box([-.224,-.025,hipZ+.21],.14,.20,.035,colors.leather);
  if(fire&&(frame===1||frame===3)){ell(add(muzzle,mul(v,.08)),.046,.046,.102,[255,168,49],v,5,8);ell(add(muzzle,mul(v,.13)),.024,.024,.13,[255,243,170],v,5,8);}
+
+ // Distinct heavy infantry silhouette: large satchels and crossed chest straps.
+ for(const side of [-1,1]){box([side*.235,-.06,1.17+bob],.17,.23,.26,colors.pack);box([side*.235,-.06,1.31+bob],.18,.24,.04,colors.leather);link([side*.17,.16,1.48+bob],[-side*.10,.19,1.13+bob],.036,.026,colors.strap);}
  faces.sort((a,b)=>a.depth-b.depth);
  for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
  return cv;
