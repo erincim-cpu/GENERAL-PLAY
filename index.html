@@ -385,23 +385,23 @@ const SPR={},SPD={};
 window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,t)=>new Promise(r=>{const im=new Image();im.onload=()=>{(SPR[k]=SPR[k]||[])[t]=im;const z=SPW[k];SPD[k]=z.h?{h:z.h,w:z.h*im.width/im.height}:{w:z.w,h:z.w*im.height/im.width};r();};im.onerror=()=>r();im.src=u;}))));
 </script>
 <script src="assets/asset01-rifle.js"></script>
-<script src="assets/asset01-directional.js"></script>
-<script src="assets/asset02-directional.js?v=3"></script>
-<script src="assets/asset03-directional.js?v=3"></script>
-<script src="assets/asset04-directional.js?v=2"></script>
-<script src="assets/asset05-directional.js"></script>
-<script src="assets/asset06-directional.js"></script>
-<script src="assets/asset07-directional.js"></script>
-<script src="assets/asset08-directional.js"></script>
-<script src="assets/asset09-directional.js"></script>
-<script src="assets/asset10-directional.js"></script>
-<script src="assets/asset11-directional.js"></script>
-<script src="assets/asset12-directional.js"></script>
-<script src="assets/asset13-directional.js"></script>
+<script src="assets/asset01-directional.js?v=5"></script>
+<script src="assets/asset02-directional.js?v=5"></script>
+<script src="assets/asset03-directional.js?v=5"></script>
+<script src="assets/asset04-directional.js?v=5"></script>
+<script src="assets/asset05-directional.js?v=5"></script>
+<script src="assets/asset06-directional.js?v=5"></script>
+<script src="assets/asset07-directional.js?v=5"></script>
+<script src="assets/asset08-directional.js?v=5"></script>
+<script src="assets/asset09-directional.js?v=5"></script>
+<script src="assets/asset10-directional.js?v=5"></script>
+<script src="assets/asset11-directional.js?v=5"></script>
+<script src="assets/asset12-directional.js?v=5"></script>
+<script src="assets/asset13-directional.js?v=5"></script>
 <script src="assets/asset14-directional.js"></script>
 <script src="assets/asset15-directional.js"></script>
 <script src="assets/asset16-directional.js"></script>
-<script src="assets/graphics-v2.js"></script>
+<script src="assets/graphics-v2.js?v=5"></script>
 <script src="assets/graphics-v2-config.js"></script>
 <script src="assets/graphics-v2-pilot.js?v=4"></script>
 <script>
@@ -1106,17 +1106,26 @@ function a01Live(u,T,live){
   if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
  const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
  const frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(Math.max(0,T)*(state==='run'?13:state==='walk'?8:3)+(u.ph||0))%a.counts[state];
- a.draw(ctx,dir,state,frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104);
+ a.draw(ctx,dir,state,frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104,u.team);
 }
 function a01Dead(d){
  const a=directionalAsset(d.type);let dir=A01dead.get(d);
  if(dir==null){const q=p(d.x,d.y),goal=p(BASE[d.team?0:1],7);dir=a.direction(goal.x-q.x,goal.y-q.y,d.team?4:0);let dist=.4;
  for(const v of A01last.values()){if(v.team!==d.team||v.type!==d.type)continue;const n=Math.hypot(v.x-d.x,v.y-d.y);if(n<dist&&Math.abs(B.time-v.T)<2.5){dir=v.dir;dist=n;}}A01dead.set(d,dir);}
- a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),d.type==='zeppelin'?205:d.type==='fighter'?130:d.type==='heavy'?211:d.type==='mtank'?170:d.type==='ltank'?154:d.type==='acar'?148:d.type==='aa'?136:d.type==='atgun'?146:d.type==='gun'?142:d.type==='cav'?132:d.type==='mortar'?120:104);
+ a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),d.type==='zeppelin'?205:d.type==='fighter'?130:d.type==='heavy'?211:d.type==='mtank'?170:d.type==='ltank'?154:d.type==='acar'?148:d.type==='aa'?136:d.type==='atgun'?146:d.type==='gun'?142:d.type==='cav'?132:d.type==='mortar'?120:104,d.team);
 }
 
+const TEAM_RING=Object.freeze({rifle:[18,8],mg:[20,9],at:[21,9],storm:[18,8],cav:[28,12],mortar:[24,10],gun:[30,12],atgun:[31,12],aa:[30,12],acar:[32,13],ltank:[34,14],mtank:[38,15],heavy:[42,16]});
+function drawTeamRing(g,type,team){
+ const dim=TEAM_RING[type];if(!dim)return;
+ const [rx,ry]=dim;g.save();g.beginPath();g.ellipse(0,3,rx,ry,0,0,Math.PI*2);
+ g.fillStyle=team===0?'rgba(77,163,255,.22)':'rgba(226,85,85,.22)';g.fill();
+ g.strokeStyle='rgba(15,18,18,.82)';g.lineWidth=3.5;g.stroke();
+ g.strokeStyle=team===0?'#4DA3FF':'#E25555';g.lineWidth=2;g.stroke();
+ g.restore();
+}
 function soldier(u){
-TIER_NOW=tierOf(u.lv||1);const q=p(u.x,u.y),live=!!(B&&B.fx),T=live?B.time:0,tp=u.type,tk=big(tp);ctx.save();ctx.translate(q.x,q.y);if(!directionalAsset(tp))ell(0,3,tk?29:16,8,'#1f1d1499');
+TIER_NOW=tierOf(u.lv||1);const q=p(u.x,u.y),live=!!(B&&B.fx),T=live?B.time:0,tp=u.type,tk=big(tp);ctx.save();ctx.translate(q.x,q.y);drawTeamRing(ctx,tp,u.team);if(!directionalAsset(tp))ell(0,3,tk?29:16,8,'#1f1d1499');
 let ox=0,oy=0,rot=0,sx=1,sy=1;
 if(live){const hasS=!!walkState(tp)||!!SP3I[tp];if(u.mv&&!(hasS&&!tk)){if(tk){oy=Math.sin(T*30+u.ph)*.6;rot=Math.sin(T*7+u.ph)*.012;}else if(tp==='cav'){const g=Math.sin(T*13+u.ph);oy=-Math.abs(g)*3.4;rot=g*.05;sy=1+g*.03;}else{const g=Math.sin(T*9+u.ph);oy=-Math.abs(g)*2.6;rot=g*.035;}}
 else sy=1+Math.sin(T*2.2+u.ph)*.014;
