@@ -87,7 +87,20 @@ function panel(){
  input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{const saved=await load([...input.files],(n,total)=>status.textContent='Atlaslar: '+n+'/'+total);status.textContent='V2 aktif · '+packs.size+'/16 birlik. '+(saved?'Kaydedildi.':'Tarayıcı kaydı yapılamadı.');}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
  button.onclick=e=>{e.stopPropagation();const on=toggle(true);status.textContent=on?'V2 aktif · '+packs.size+'/16 birlik':'V1 aktif';sync();};
  busy=true;input.disabled=true;status.textContent='Kayıtlı V2 paketi kontrol ediliyor…';sync();
- restore().then(ok=>{status.textContent=ok?'V2 aktif · '+packs.size+'/16 birlik otomatik açıldı.':'16 birlikli V2 ZIP dosyasını seçin.';}).catch(()=>{status.textContent='Kayıtlı paket yok veya okunamadı. Önceki ZIP dosyasını seçin.';}).finally(()=>{busy=false;input.disabled=false;if(packs.size<16)setOpen(true);sync();});
+ (async()=>{
+  try{await restore();}catch(e){/* Local storage is optional. */}
+  if(packs.size<16){
+   status.textContent='Sunucudaki V2 paketi kontrol ediliyor…';
+   try{
+    const res=await fetch('general-v2.zip',{cache:'no-cache'});
+    if(!res.ok)throw Error('Sunucu paketi henüz yüklenmemiş.');
+    const blob=await res.blob();
+    if(blob.size>MAX)throw Error('Sunucu paketi çok büyük.');
+    await load([new File([blob],'general-v2.zip',{type:'application/zip'})],(n,total)=>{status.textContent='V2 otomatik yükleniyor: '+n+'/'+total;});
+   }catch(e){status.textContent='V2 sunucu paketi açılamadı. ZIP dosyasını seçin.';return;}
+  }
+  status.textContent='V2 aktif · '+packs.size+'/16 birlik otomatik açıldı.';
+ })().finally(()=>{busy=false;input.disabled=false;if(packs.size<16)setOpen(true);sync();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
 })(window);
