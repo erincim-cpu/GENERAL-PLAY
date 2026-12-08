@@ -12,7 +12,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
 const colors={cloth:[111,125,119],seam:[76,89,85],pants:[86,99,95],leather:[84,65,44],strap:[139,112,72],pack:[108,118,105],roll:[151,153,137],boot:[60,46,34],steel:[97,109,104],rim:[67,78,73],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
-function render(dir,state,frame,white=false){
+function render(dir,state,frame,white=false,team=null){
  if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
  dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
  const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
@@ -110,18 +110,19 @@ function render(dir,state,frame,white=false){
 
  // Distinct rectangular field kit and pale contrasting harness.
  box([-.12,-.24,1.34+bob],.25,.22,.42,colors.pack);box([-.12,-.25,1.56+bob],.26,.24,.055,colors.roll);link([-.17,.15,1.50+bob],[.15,.18,1.06+bob],.036,.024,colors.roll);box([.16,-.16,1.15+bob],.13,.23,.26,colors.seam);
+ if(team===0||team===1){const mark=team===0?[66,158,255]:[245,76,68];ell([0,head[1]+.003,head[2]+.027],.127,.130,.023,mark,[0,0,1],5,20);for(const side of [-1,1])ell([side*.235,lean*.54+.024,1.42+bob],.099,.098,.033,mark);box([-.12,-.356,1.38+bob],.20,.025,.068,mark);}
  faces.sort((a,b)=>a.depth-b.depth);
  for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
  return cv;
 }
-function sprite(dir,state,frame){
- const key=dir+':'+state+':'+frame;if(cache.has(key))return cache.get(key);
- const source=render(dir,state,frame),small=document.createElement('canvas');small.width=small.height=128;
- small.getContext('2d').drawImage(source,0,0,128,128);cache.set(key,small);
+function sprite(dir,state,frame,team=null){
+ const key=dir+':'+state+':'+frame+':'+team;if(cache.has(key))return cache.get(key);
+ const source=render(dir,state,frame,false,team),small=document.createElement('canvas');small.width=small.height=128;
+ small.getContext('2d').drawImage(source,0,0,128,128);if(cache.size>=384)cache.delete(cache.keys().next().value);cache.set(key,small);
  return small;
 }
 function direction(dx,dy,fallback=0){return Math.hypot(dx,dy)<.03?fallback:(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))+8)%8;}
-function draw(g,dir,state,frame,scale=104){scale*=185/160;g.drawImage(sprite(dir,state,frame),-scale/2,-ANCHOR/N*scale,scale,scale);}
+function draw(g,dir,state,frame,scale=104,team=null){scale*=185/160;g.drawImage(sprite(dir,state,frame,team),-scale/2,-ANCHOR/N*scale,scale,scale);}
 function sheet(dir,white=true){
  const out=document.createElement('canvas');out.width=8*N;out.height=5*N;const g=out.getContext('2d');if(white){g.fillStyle='white';g.fillRect(0,0,out.width,out.height);}
  Object.entries(counts).forEach(([state,n],row)=>{for(let i=0;i<n;i++)g.drawImage(render(dir,state,i,false),i*N,row*N);});return out;
