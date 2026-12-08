@@ -4,7 +4,7 @@
 'use strict';
 const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
-const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=3, MAX_LOADING=2;
+const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=3, MAX_LOADING=2, PILOT_READY=8;
 let active=0,serial=0;
 const normalize=(dir)=>((Math.round(dir)%8)+8)%8;
 const key=(type,d)=>type+':'+d;
@@ -16,7 +16,7 @@ function register(type,config){
  adapters.delete(type);registry.set(type,Object.freeze({cell:config.cell,anchor:config.anchor,urls:Object.freeze([...config.urls]),scale:config.scale||1}));
 }
 function trim(){
- const ready=[...entries.values()].filter(e=>e.state==='ready').sort((a,b)=>a.last-b.last);
+ const ready=[...entries.values()].filter(e=>e.state==='ready'&&!(e.type==='rifle'&&e.cell===128)).sort((a,b)=>a.last-b.last);
  while(ready.length>MAX_READY){const e=ready.shift();entries.delete(e.key);}
 }
 function pump(){
@@ -55,7 +55,7 @@ function teamCell(e,row,f,team,state){
    g.globalCompositeOperation='source-over';
   }
  }
- if(cache.size>=48)cache.delete(cache.keys().next().value);cache.set(k,cv);return cv;
+ if(cache.size>=24)cache.delete(cache.keys().next().value);cache.set(k,cv);return cv;
 }
 function draw(g,type,dir,state,frame,scale,team=null){
  const cfg=registry.get(type),row=rows.indexOf(state);if(!cfg||row<0)return false;
@@ -72,5 +72,5 @@ function adapt(type,legacy){
 function status(type){
  const cfg=registry.get(type);return dirs.map((dir,d)=>({dir,state:!cfg||!cfg.urls[d]?'missing':entries.get(key(type,d))?.state||'unloaded'}));
 }
-root.GeneralGraphicsV2=Object.freeze({counts,dirs,register,request,draw,adapt,status,limits:Object.freeze({ready:MAX_READY,loading:MAX_LOADING})});
+root.GeneralGraphicsV2=Object.freeze({counts,dirs,register,request,draw,adapt,status,limits:Object.freeze({ready:MAX_READY,pilotReady:PILOT_READY,loading:MAX_LOADING})});
 })(window);
