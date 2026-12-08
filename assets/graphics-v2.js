@@ -4,7 +4,7 @@
 'use strict';
 const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
-const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=3, MAX_LOADING=2, PILOT_READY=8;
+const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=10, MAX_LOADING=2, PILOT_READY=8;
 let active=0,serial=0;
 const normalize=(dir)=>((Math.round(dir)%8)+8)%8;
 const key=(type,d)=>type+':'+d;
@@ -50,18 +50,17 @@ function teamCell(e,row,f,team,state){
    const h=y1-y0,w=x1-x0,center=(x0+x1)/2;
    g.globalCompositeOperation='source-atop';g.fillStyle=team===0?'rgba(66,158,255,.93)':'rgba(245,76,68,.93)';
    // A compact upper-silhouette band, independent of the particular imported model.
-   g.fillRect(center-w*.30,y0+h*.16,w*.60,Math.max(3,h*.055));
-   g.fillRect(center-w*.29,y0+h*.34,w*.58,Math.max(3,h*.045));
+   if(['rifle','mg','at','storm','cav'].includes(e.type)){g.fillRect(center-w*.24,y0+h*.16,w*.48,Math.max(3,h*.05));g.fillRect(center-w*.29,y0+h*.34,w*.58,Math.max(3,h*.045));}else{g.fillRect(center-w*.27,y0+h*.48,w*.54,Math.max(3,h*.065));}
    g.globalCompositeOperation='source-over';
   }
  }
- if(cache.size>=24)cache.delete(cache.keys().next().value);cache.set(k,cv);return cv;
+ if(cache.size>=12)cache.delete(cache.keys().next().value);cache.set(k,cv);return cv;
 }
 function draw(g,type,dir,state,frame,scale,team=null){
  const cfg=registry.get(type),row=rows.indexOf(state);if(!cfg||row<0)return false;
  const e=request(type,dir);if(!e||e.state!=='ready')return false;
  const n=counts[state],f=((Math.floor(frame)%n)+n)%n,c=cfg.cell,s=scale*cfg.scale;
- if(type==='rifle'&&(team===0||team===1)){try{g.drawImage(teamCell(e,row,f,team,state),-s/2,-s*cfg.anchor,s,s);return true;}catch(err){/* Keep original atlas if pixel access is unavailable. */}}
+ if(!['fighter','bomber','zeppelin'].includes(type)&&(team===0||team===1)){try{g.drawImage(teamCell(e,row,f,team,state),-s/2,-s*cfg.anchor,s,s);return true;}catch(err){/* Keep original atlas if pixel access is unavailable. */}}
  g.drawImage(e.image,f*c,row*c,c,c,-s/2,-s*cfg.anchor,s,s);return true;
 }
 function adapt(type,legacy){
