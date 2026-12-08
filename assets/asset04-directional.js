@@ -1,0 +1,118 @@
+/* GENERAL / Asset 04 — deterministic 8-direction assault infantry animation renderer.
+   512x512 source frames. Transparent runtime; white-background export.
+   No flags, marks, words, or ground shadows. Fixed orthographic camera, elevation 45 degrees. */
+(function(root){
+'use strict';
+const N=512,ANCHOR=330,S=185,E=Math.SQRT1_2,TAU=Math.PI*2;
+const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
+const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
+const cache=new Map();
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>mul(a,1/(Math.hypot(...a)||1));
+const mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
+const colors={cloth:[119,113,79],seam:[87,82,59],pants:[108,105,75],leather:[84,65,44],strap:[139,112,72],pack:[138,122,85],roll:[154,141,108],boot:[60,46,34],steel:[82,88,73],rim:[62,67,57],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
+function render(dir,state,frame,white=false){
+ if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
+ dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
+ const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
+ if(white){g.fillStyle='#fff';g.fillRect(0,0,N,N);}
+ const faces=[],ang=dir*Math.PI/4,c=Math.cos(ang),s=Math.sin(ang);
+ const phase=TAU*frame/counts[state],moving=state==='walk'||state==='run',run=state==='run';
+ const gait=moving?Math.sin(phase):0,op=moving?Math.cos(phase):0,fire=state==='fire',death=state==='death';
+ const collapse=death?Math.min(1,Math.max(0,(frame-1)/5)):0,fall=collapse*1.47;
+ const bob=moving?(run?.095:.045)*(1-Math.cos(phase*2))/2:state==='idle'?.009*Math.sin(phase):0;
+ const lean=run?.33:state==='walk'?.15:fire?.18:.06;
+ const recoil=fire?[0,0,.025,.06,.025,0][frame]:0;
+ const lift=(v)=>{let [x,y,z]=v;const a=z*Math.sin(fall),b=z*Math.cos(fall);y=y*Math.cos(fall)-a+.75*Math.sin(fall);z=b+v[1]*Math.sin(fall)+.06*collapse;
+ return [x*c+y*s,x*s-y*c,z];};
+ const project=a=>[N/2+a[0]*S,ANCHOR+(a[1]*E-a[2]*E)*S,a[1]*E+a[2]*E];
+ function face(points,col){const world=points.map(lift),a=world[0],b=world[1],d=world[2];const normal=norm(cross(sub(b,a),sub(d,a)));const view=[0,E,E];if(dot(normal,view)<0)return;
+ const light=norm([-.55,-.38,.75]),tone=.48+.53*Math.max(0,dot(normal,light))+.10*Math.max(0,dot(normal,view));
+ const pts=world.map(project),depth=pts.reduce((r,v)=>r+v[2],0)/pts.length;
+ faces.push({pts,depth,color:'rgb('+col.map(v=>Math.min(255,Math.round(v*tone+7))).join(',')+')'});}
+ function ell(center,rx,ry,rz,col,axis=[0,0,1],lat=8,lon=12){
+  const z=norm(axis),x=norm(cross(Math.abs(z[2])>.93?[0,1,0]:[0,0,1],z)),y=cross(z,x),p=[];
+  for(let j=0;j<=lat;j++){const a=Math.PI*j/lat;let row=[];for(let i=0;i<lon;i++){const b=TAU*i/lon;row.push(add(center,add(add(mul(x,rx*Math.sin(a)*Math.cos(b)),mul(y,ry*Math.sin(a)*Math.sin(b))),mul(z,rz*Math.cos(a)))));}p.push(row);}
+  for(let j=0;j<lat;j++)for(let i=0;i<lon;i++){let k=(i+1)%lon;face([p[j][i],p[j+1][i],p[j+1][k],p[j][k]],col);}
+ }
+ function link(a,b,r1,r2,col){const v=sub(b,a);ell(mix(a,b,.5),r1,r2,Math.hypot(...v)/2+r1*.25,col,v,7,10);}
+ function box(center,w,d,h,col){
+  const [x,y,z]=center,vs=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(p=>[x+p[0]*w/2,y+p[1]*d/2,z+p[2]*h/2]);
+  for(const f of [[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])face(f.map(i=>vs[i]),col);
+ }
+ const hipZ=.91+bob,hip=[0,0,hipZ],chest=[0,lean*.58,1.34+bob],neck=[0,lean*.95,1.55+bob],head=[0,lean+.015,1.67+bob];
+ // Legs: opposite strides, articulated knee/ankle, leather boots and gaiters.
+ for(const sign of [-1,1]){
+  const step=gait*sign*(run?.49:.29),up=moving?Math.max(0,op*sign)*(run?.23:.12):0;
+  const h=[sign*.105,0,hipZ],k=[sign*.115,step*.48+.065,.49+bob*.4+up*.38],a=[sign*.12,step,.13+up];
+  link(h,k,.103,.092,colors.pants);link(k,a,.077,.077,colors.pants);ell(k,.083,.084,.092,colors.cloth);
+  link(mix(k,a,.60),a,.078,.072,colors.boot);
+  ell([a[0],a[1]+.075,a[2]-.055],.087,.157,.07,colors.boot);
+  box([a[0],a[1]+.065,a[2]-.105],.14,.23,.035,colors.seam);
+ }
+ ell(hip,.202,.127,.155,colors.cloth);
+ // Jacket: volumes, waist belt, buttons, pockets, shoulder straps and field gear.
+ ell(chest,.226,.151,.274,colors.cloth,[0,lean,.98],10,16);
+ ell([0,.01,hipZ+.13],.197,.136,.055,colors.leather);
+ box([0,.137,hipZ+.13],.063,.025,.049,colors.buck);
+ for(const x of [-.104,.104]){
+  box([x,.141,1.31+bob],.116,.035,.115,colors.cloth);box([x,.16,1.355+bob],.116,.025,.032,colors.seam);
+  box([x,.132,hipZ+.1],.092,.072,.12,colors.pack);
+  link([x*1.25,.11,1.49+bob],[x*.78,.15,1.19+bob],.025,.016,colors.strap);
+ }
+ for(let j=0;j<4;j++)ell([0,.151,1.15+j*.07+bob],.012,.013,.012,colors.buck);
+ // Back pack, blanket roll, straps, canteen and shovel.
+ ell([0,-.175,1.32+bob],.168,.106,.17,colors.pack);
+ ell([0,-.19,1.48+bob],.17,.074,.065,colors.roll,[1,0,0],8,14);
+ for(const x of [-.12,.12]){box([x,-.265,1.32+bob],.026,.022,.25,colors.strap);box([x,-.255,1.48+bob],.026,.036,.10,colors.leather);}
+ ell([.213,-.055,hipZ+.09],.087,.071,.11,colors.steel);
+ link([-.20,-.16,1.01+bob],[-.20,-.24,1.35+bob],.019,.019,colors.wood);
+ box([-.20,-.245,1.37+bob],.091,.036,.12,colors.steel);
+ // Neck, ears, face and curved steel helmet.
+ ell(neck,.073,.07,.095,colors.skin);
+ ell(head,.098,.093,.137,colors.skin,[0,.07,1],10,16);
+ for(const x of [-.098,.098])ell([x,head[1],head[2]-.015],.027,.032,.041,colors.skin);
+ ell([0,head[1]+.092,head[2]-.021],.026,.041,.035,colors.skin);
+ for(const x of [-.036,.036])ell([x,head[1]+.081,head[2]+.018],.014,.017,.009,colors.leather);
+ ell([0,head[1]+.076,head[2]-.059],.028,.012,.007,colors.leather);
+ ell([0,head[1]-.008,head[2]+.066],.127,.121,.105,colors.steel,[0,0,1],10,20);
+ ell([0,head[1]+.003,head[2]+.015],.143,.143,.026,colors.rim,[0,0,1],5,20);
+ // Arms: carry rifle across chest, shoulder it for firing, recoil then recover.
+ const aim=fire?[.45,.85,1,1,.88,.45][frame]:.18;
+ const stock=[.145,.13+aim*.04-recoil,1.19+bob+aim*.18], muzzle=[-.14*(1-aim),.57-recoil,1.09+bob+aim*.30];
+ const right=mix(stock,muzzle,.22),left=mix(stock,muzzle,.57);
+ for(const [sign,hand] of [[1,right],[-1,left]]){
+  const sh=[sign*.217,lean*.54,1.46+bob],el=[sign*(.26-aim*.025),.13+aim*.09,1.19+bob+aim*.12];
+  ell(sh,.095,.095,.105,colors.cloth);link(sh,el,.087,.083,colors.cloth);link(el,hand,.066,.062,colors.cloth);ell(hand,.047,.05,.052,colors.skin);
+ }
+ // Compact fictional assault weapon, lighter field pack, extra pouches.
+ const receiver=mix(stock,muzzle,.43),v=norm(sub(muzzle,stock));
+ link(stock,mix(stock,muzzle,.38),.047,.033,colors.wood);
+ link(mix(stock,muzzle,.25),mix(stock,muzzle,.70),.045,.036,colors.gun);
+ link(mix(stock,muzzle,.63),muzzle,.016,.016,colors.steel);
+ box([receiver[0],receiver[1],receiver[2]-.075],.065,.08,.14,colors.gun);
+ for(const sign of [-1,1]){
+  box([sign*.18,.105,1.10+bob],.088,.078,.19,colors.pack);
+  box([sign*.18,.11,1.198+bob],.093,.08,.025,colors.leather);
+  ell([sign*.213,-.005,1.16+bob],.047,.048,.072,colors.steel);
+ }
+ if(fire&&(frame===2||frame===4)){ell(add(muzzle,mul(v,.05)),.045,.045,.08,[255,169,48],v,5,8);ell(add(muzzle,mul(v,.08)),.024,.024,.10,[255,242,170],v,5,8);}
+ faces.sort((a,b)=>a.depth-b.depth);
+ for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
+ return cv;
+}
+function sprite(dir,state,frame){
+ const key=dir+':'+state+':'+frame;if(cache.has(key))return cache.get(key);
+ const source=render(dir,state,frame),small=document.createElement('canvas');small.width=small.height=128;
+ small.getContext('2d').drawImage(source,0,0,128,128);cache.set(key,small);
+ return small;
+}
+function direction(dx,dy,fallback=0){return Math.hypot(dx,dy)<.03?fallback:(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))+8)%8;}
+function draw(g,dir,state,frame,scale=104){g.drawImage(sprite(dir,state,frame),-scale/2,-ANCHOR/N*scale,scale,scale);}
+function sheet(dir,white=true){
+ const out=document.createElement('canvas');out.width=8*N;out.height=5*N;const g=out.getContext('2d');if(white){g.fillStyle='white';g.fillRect(0,0,out.width,out.height);}
+ Object.entries(counts).forEach(([state,n],row)=>{for(let i=0;i<n;i++)g.drawImage(render(dir,state,i,false),i*N,row*N);});return out;
+}
+root.GeneralAsset04=Object.freeze({counts,dirs,render,sprite,direction,draw,sheet,sourceSize:N});
+})(window);
