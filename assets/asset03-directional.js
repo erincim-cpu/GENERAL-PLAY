@@ -11,7 +11,7 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
-const colors={cloth:[119,113,79],seam:[87,82,59],pants:[108,105,75],leather:[84,65,44],strap:[139,112,72],pack:[138,122,85],roll:[154,141,108],boot:[60,46,34],steel:[82,88,73],rim:[62,67,57],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
+const colors={cloth:[111,125,119],seam:[76,89,85],pants:[86,99,95],leather:[84,65,44],strap:[139,112,72],pack:[108,118,105],roll:[151,153,137],boot:[60,46,34],steel:[97,109,104],rim:[67,78,73],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
 function render(dir,state,frame,white=false){
  if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
  dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
@@ -24,7 +24,7 @@ function render(dir,state,frame,white=false){
  const bob=moving?(run?.07:.035)*(1-Math.cos(phase*2))/2:state==='idle'?.009*Math.sin(phase):0;
  const lean=run?.22:state==='walk'?.09:fire?.11:.03;
  const recoil=fire?[0,0,.012,.035,.015,0][frame]:0;
- const lift=(v)=>{let [x,y,z]=v;const a=z*Math.sin(fall),b=z*Math.cos(fall);y=y*Math.cos(fall)-a+.75*Math.sin(fall);z=b+v[1]*Math.sin(fall)+.06*collapse;
+ const lift=(v)=>{let [x,y,z]=v;x*=1.05;z*=1.02;y+=Math.max(0,z-.80)*0.035*(moving?1:.45);v=[x,y,z];const a=z*Math.sin(fall),b=z*Math.cos(fall);y=y*Math.cos(fall)-a+.75*Math.sin(fall);z=b+v[1]*Math.sin(fall)+.06*collapse;
  return [x*c+y*s,x*s-y*c,z];};
  const project=a=>[N/2+a[0]*S,ANCHOR+(a[1]*E-a[2]*E)*S,a[1]*E+a[2]*E];
  function face(points,col){const world=points.map(lift),a=world[0],b=world[1],d=world[2];const normal=norm(cross(sub(b,a),sub(d,a)));const view=[0,E,E];if(dot(normal,view)<0)return;
@@ -76,11 +76,11 @@ function render(dir,state,frame,white=false){
  ell([0,head[1]+.092,head[2]-.021],.026,.041,.035,colors.skin);
  for(const x of [-.036,.036])ell([x,head[1]+.081,head[2]+.018],.014,.017,.009,colors.leather);
  ell([0,head[1]+.076,head[2]-.059],.028,.012,.007,colors.leather);
- ell([0,head[1]-.008,head[2]+.066],.127,.121,.105,colors.steel,[0,0,1],10,20);
- ell([0,head[1]+.003,head[2]+.015],.143,.143,.026,colors.rim,[0,0,1],5,20);
+ ell([0,head[1]-.008,head[2]+.066],0.119,0.116,0.132,colors.steel,[0,0,1],10,20);
+ ell([0,head[1]+.003,head[2]+.015],0.126,0.129,0.018,colors.rim,[0,0,1],5,20);
  // Arms: carry rifle across chest, shoulder it for firing, recoil then recover.
  const aim=fire?[.35,.8,1,1,.75,.25][frame]:.08;
- const stock=[.21,-.27+aim*.04-recoil,1.15+bob+aim*.30], muzzle=[.12-.02*(1-aim),.65-recoil,1.05+bob+aim*.38];
+ const stock=[.21,-.27+aim*.04-recoil,1.37+bob+aim*.12], muzzle=[.12-.02*(1-aim),.65-recoil,1.32+bob+aim*.13];
  const right=mix(stock,muzzle,.47),left=mix(stock,muzzle,.73);
  for(const [sign,hand] of [[1,right],[-1,left]]){
   const sh=[sign*.217,lean*.54,1.46+bob],el=[sign*(.26-aim*.025),.13+aim*.09,1.19+bob+aim*.12];
@@ -99,6 +99,9 @@ function render(dir,state,frame,white=false){
  box([-.205,-.10,1.12+bob],.12,.19,.25,colors.pack);
  box([-.205,-.10,1.245+bob],.13,.20,.035,colors.leather);
  if(fire&&frame===3){ell(add(muzzle,mul(v,.057)),.051,.051,.072,[255,166,49],v,5,8);ell(add(muzzle,mul(v,.083)),.026,.026,.085,[255,243,170],v,5,8);}
+
+ // Distinct rectangular field kit and pale contrasting harness.
+ box([-.12,-.24,1.34+bob],.25,.22,.42,colors.pack);box([-.12,-.25,1.56+bob],.26,.24,.055,colors.roll);link([-.17,.15,1.50+bob],[.15,.18,1.06+bob],.036,.024,colors.roll);box([.16,-.16,1.15+bob],.13,.23,.26,colors.seam);
  faces.sort((a,b)=>a.depth-b.depth);
  for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
  return cv;
