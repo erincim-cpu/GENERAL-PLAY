@@ -3,7 +3,7 @@
    No flags, marks, words, or ground shadows. Fixed orthographic camera, elevation 45 degrees. */
 (function(root){
 'use strict';
-const N=512,ANCHOR=330,S=185,E=Math.SQRT1_2,TAU=Math.PI*2;
+const N=512,ANCHOR=330,S=160,E=Math.SQRT1_2,TAU=Math.PI*2;
 const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
 const cache=new Map();
@@ -27,7 +27,8 @@ function render(dir,state,frame,white=false){
  const lift=(v)=>{let [x,y,z]=v;x*=1.05;z*=1.02;y+=Math.max(0,z-.80)*0.035*(moving?1:.45);v=[x,y,z];const a=z*Math.sin(fall),b=z*Math.cos(fall);y=y*Math.cos(fall)-a+.75*Math.sin(fall);z=b+v[1]*Math.sin(fall)+.06*collapse;
  return [x*c+y*s,x*s-y*c,z];};
  const project=a=>[N/2+a[0]*S,ANCHOR+(a[1]*E-a[2]*E)*S,a[1]*E+a[2]*E];
- function face(points,col){const world=points.map(lift),a=world[0],b=world[1],d=world[2];const normal=norm(cross(sub(b,a),sub(d,a)));const view=[0,E,E];if(dot(normal,view)<0)return;
+ let propTransform=null;
+ function face(points,col){const world=points.map(p=>lift(propTransform?propTransform(p):p)),a=world[0],b=world[1],d=world[2];const normal=norm(cross(sub(b,a),sub(d,a)));const view=[0,E,E];if(dot(normal,view)<0)return;
  const light=norm([-.55,-.38,.75]),tone=.48+.53*Math.max(0,dot(normal,light))+.10*Math.max(0,dot(normal,view));
  const pts=world.map(project),depth=pts.reduce((r,v)=>r+v[2],0)/pts.length;
  faces.push({pts,depth,color:'rgb('+col.map(v=>Math.min(255,Math.round(v*tone+7))).join(',')+')'});}
@@ -86,6 +87,10 @@ function render(dir,state,frame,white=false){
   const sh=[sign*.217,lean*.54,1.46+bob],el=[sign*(.26-aim*.025),.13+aim*.09,1.19+bob+aim*.12];
   ell(sh,.095,.095,.105,colors.cloth);link(sh,el,.087,.083,colors.cloth);link(el,hand,.066,.062,colors.cloth);ell(hand,.047,.05,.052,colors.skin);
  }
+ // Larger cosmetic game prop, anchored to the carrying pose.
+ const propPivot=mix(stock,muzzle,.42),propAxis=norm(sub(muzzle,stock));
+ const enlargeProp=p=>{const q=sub(p,propPivot),along=mul(propAxis,dot(q,propAxis));return add(propPivot,add(mul(along,1.35),mul(sub(q,along),1.65)));};
+ propTransform=enlargeProp;
  // Fictional period-inspired anti-armor prop, larger silhouette and shoulder carry.
  const center=mix(stock,muzzle,.51),v=norm(sub(muzzle,stock));
  link(stock,muzzle,.066,.066,colors.steel);
@@ -96,9 +101,12 @@ function render(dir,state,frame,white=false){
  ell(mix(stock,muzzle,.34),.078,.078,.025,colors.rim,v,6,16);
  ell(mix(stock,muzzle,.77),.078,.078,.025,colors.rim,v,6,16);
  box([center[0],center[1],center[2]-.081],.078,.13,.085,colors.leather);
+ propTransform=null;
  box([-.205,-.10,1.12+bob],.12,.19,.25,colors.pack);
  box([-.205,-.10,1.245+bob],.13,.20,.035,colors.leather);
+ propTransform=enlargeProp;
  if(fire&&frame===3){ell(add(muzzle,mul(v,.057)),.051,.051,.072,[255,166,49],v,5,8);ell(add(muzzle,mul(v,.083)),.026,.026,.085,[255,243,170],v,5,8);}
+ propTransform=null;
 
  // Distinct rectangular field kit and pale contrasting harness.
  box([-.12,-.24,1.34+bob],.25,.22,.42,colors.pack);box([-.12,-.25,1.56+bob],.26,.24,.055,colors.roll);link([-.17,.15,1.50+bob],[.15,.18,1.06+bob],.036,.024,colors.roll);box([.16,-.16,1.15+bob],.13,.23,.26,colors.seam);
@@ -113,7 +121,7 @@ function sprite(dir,state,frame){
  return small;
 }
 function direction(dx,dy,fallback=0){return Math.hypot(dx,dy)<.03?fallback:(Math.round(Math.atan2(dx,-dy)/(Math.PI/4))+8)%8;}
-function draw(g,dir,state,frame,scale=104){g.drawImage(sprite(dir,state,frame),-scale/2,-ANCHOR/N*scale,scale,scale);}
+function draw(g,dir,state,frame,scale=104){scale*=185/160;g.drawImage(sprite(dir,state,frame),-scale/2,-ANCHOR/N*scale,scale,scale);}
 function sheet(dir,white=true){
  const out=document.createElement('canvas');out.width=8*N;out.height=5*N;const g=out.getContext('2d');if(white){g.fillStyle='white';g.fillRect(0,0,out.width,out.height);}
  Object.entries(counts).forEach(([state,n],row)=>{for(let i=0;i<n;i++)g.drawImage(render(dir,state,i,false),i*N,row*N);});return out;
