@@ -4,7 +4,7 @@
 'use strict';
 const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
-const rows=Object.keys(counts), registry=new Map(), entries=new Map(), MAX_READY=3, MAX_LOADING=2;
+const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=3, MAX_LOADING=2;
 let active=0,serial=0;
 const normalize=(dir)=>((Math.round(dir)%8)+8)%8;
 const key=(type,d)=>type+':'+d;
@@ -13,7 +13,7 @@ function register(type,config){
  !Number.isFinite(config.anchor)||config.anchor<0||config.anchor>1)throw Error('Invalid atlas config');
  if(config.urls.some(x=>x!==null&&(typeof x!=='string'||!x)))throw Error('Invalid atlas URL');
  for(const [k,v] of entries)if(v.type===type)entries.delete(k);
- registry.set(type,Object.freeze({cell:config.cell,anchor:config.anchor,urls:Object.freeze([...config.urls]),scale:config.scale||1}));
+ adapters.delete(type);registry.set(type,Object.freeze({cell:config.cell,anchor:config.anchor,urls:Object.freeze([...config.urls]),scale:config.scale||1}));
 }
 function trim(){
  const ready=[...entries.values()].filter(e=>e.state==='ready').sort((a,b)=>a.last-b.last);
@@ -44,7 +44,8 @@ function draw(g,type,dir,state,frame,scale){
 }
 function adapt(type,legacy){
  if(!legacy||!registry.has(type))return legacy;
- return Object.freeze({...legacy,draw(g,d,s,f,scale=104){if(!draw(g,type,d,s,f,scale))legacy.draw(g,d,s,f,scale);}});
+ const cached=adapters.get(type);if(cached?.legacy===legacy)return cached.wrapper;
+ const wrapper=Object.freeze({...legacy,draw(g,d,s,f,scale=104){if(!draw(g,type,d,s,f,scale))legacy.draw(g,d,s,f,scale);}});adapters.set(type,{legacy,wrapper});return wrapper;
 }
 function status(type){
  const cfg=registry.get(type);return dirs.map((dir,d)=>({dir,state:!cfg||!cfg.urls[d]?'missing':entries.get(key(type,d))?.state||'unloaded'}));
