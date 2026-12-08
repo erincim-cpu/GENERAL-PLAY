@@ -376,6 +376,7 @@ const SPR={},SPD={};
 window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,t)=>new Promise(r=>{const im=new Image();im.onload=()=>{(SPR[k]=SPR[k]||[])[t]=im;const z=SPW[k];SPD[k]=z.h?{h:z.h,w:z.h*im.width/im.height}:{w:z.w,h:z.w*im.height/im.width};r();};im.onerror=()=>r();im.src=u;}))));
 </script>
 <script src="assets/asset01-rifle.js"></script>
+<script src="assets/asset01-directional.js"></script>
 <script>
 /* 8.5 · SPRITE SHEET'LER: dışarıda üretilen kare kare animasyonlar (0 = mavi, 1 = kızıl). SHM: kare sayısı, kare boyu, ölçek, taban hizası. */
 const SHM={"rifle": {"walk": {"n": 6, "fw": 167.0, "fh": 200, "s": 0.3109, "by": 196, "top": 4}, "attack": {"n": 4, "fw": 192.0, "fh": 107, "s": 0.6061, "by": 102, "top": 4}, "death": {"n": 4, "fw": 203.75, "fh": 200, "s": 0.324, "by": 196, "top": 3}}, "mg": {"walk": {"n": 5, "fw": 174.0, "fh": 150, "s": 0.3944, "by": 145, "top": 4}, "attack": {"n": 2, "fw": 272.0, "fh": 168, "s": 0.2875, "by": 163, "top": 4}, "death": {"n": 4, "fw": 244.0, "fh": 176, "s": 0.3356, "by": 171, "top": 4}}, "cav": {"walk": {"n": 4, "fw": 288.0, "fh": 194, "s": 0.3978, "by": 189, "top": 4}, "attack": {"n": 4, "fw": 234.0, "fh": 200, "s": 0.4021, "by": 196, "top": 3}, "death": {"n": 4, "fw": 214.0, "fh": 200, "s": 0.4114, "by": 196, "top": 22}}, "gun": {"move": {"n": 4, "fw": 280.0, "fh": 141, "s": 0.3387, "by": 136, "top": 4}, "attack": {"n": 2, "fw": 280.0, "fh": 141, "s": 0.3373, "by": 136, "top": 4}}, "acar": {"move": {"n": 4, "fw": 236.0, "fh": 133, "s": 0.3507, "by": 128, "top": 4}, "attack": {"n": 2, "fw": 286.0, "fh": 172, "s": 0.2868, "by": 167, "top": 4}}, "ltank": {"move": {"n": 4, "fw": 230.0, "fh": 144, "s": 0.3744, "by": 139, "top": 4}, "attack": {"n": 3, "fw": 324.0, "fh": 184, "s": 0.2992, "by": 179, "top": 4}}, "mtank": {"move": {"n": 4, "fw": 248.0, "fh": 122, "s": 0.4126, "by": 117, "top": 4}, "attack": {"n": 2, "fw": 452.0, "fh": 173, "s": 0.3098, "by": 168, "top": 24}}, "bomber": {"fly": {"n": 4, "fw": 212.0, "fh": 87, "s": 0.4286, "by": 82, "top": 4}}};
@@ -1043,8 +1044,31 @@ ctx.save();ctx.translate(x,y);sp3('bomber',pl.team,row,fi);ctx.restore();}
 function hq3(team,hr){const T=B.time!=null?B.time:performance.now()/1000,fired=hr>0&&B.bcool&&B.bcool[team]>BASE_RATE-.4;let row=0,fi=Math.floor(T*5)%4;
 if(fired){row=team?3:2;fi=Math.min(3,Math.floor((BASE_RATE-B.bcool[team])/.4*4));}else if(hr<=0){row=4;fi=3;}else if(hr<=.33){row=4;fi=2;}
 ctx.save();if(team)ctx.scale(-1,1);sp3('hq',team,row,fi);if(B.bhit&&B.time-B.bhit[team]<.1){ctx.globalAlpha=.55;sp3('hq',team,row,fi,'w');ctx.globalAlpha=1;}ctx.restore();return -SP3H.hq-6;}
+/* Asset 01 display-only state: direction follows projected movement or aim. */
+const A01last=new Map(), A01dead=new WeakMap();
+function a01Live(u,T,live){
+ const a=window.GeneralAsset01,q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types.rifle.rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
+ const goal=p(BASE[u.team?0:1],7);
+ let dir=u._a01dir??a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
+ if(live&&u.aimX!=null&&ft<rate+.6&&!u.mv){const t=p(u.aimX,u.aimY??u.y);dir=a.direction(t.x-q.x,t.y-q.y,dir);}
+ else if(live&&u.mv&&u._a01x!=null)dir=a.direction(q.x-u._a01x,q.y-u._a01y,dir);
+ u._a01x=q.x;u._a01y=q.y;u._a01dir=dir;
+ if(live){if(!u.mv)u._a01moving=null;else if(u._a01moving==null)u._a01moving=T;
+  const key=u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);A01last.set(key,{x:u.x,y:u.y,team:u.team,dir,T});
+  if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
+ const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
+ const frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(Math.max(0,T)*(state==='run'?13:state==='walk'?8:3)+(u.ph||0))%a.counts[state];
+ a.draw(ctx,dir,state,frame,104);
+}
+function a01Dead(d){
+ const a=window.GeneralAsset01;let dir=A01dead.get(d);
+ if(dir==null){const q=p(d.x,d.y),goal=p(BASE[d.team?0:1],7);dir=a.direction(goal.x-q.x,goal.y-q.y,d.team?4:0);let dist=.4;
+ for(const v of A01last.values()){if(v.team!==d.team)continue;const n=Math.hypot(v.x-d.x,v.y-d.y);if(n<dist&&Math.abs(B.time-v.T)<2.5){dir=v.dir;dist=n;}}A01dead.set(d,dir);}
+ a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),104);
+}
+
 function soldier(u){
-TIER_NOW=tierOf(u.lv||1);const q=p(u.x,u.y),live=!!(B&&B.fx),T=live?B.time:0,tp=u.type,tk=big(tp);ctx.save();ctx.translate(q.x,q.y);ell(0,3,tk?29:16,8,'#1f1d1499');
+TIER_NOW=tierOf(u.lv||1);const q=p(u.x,u.y),live=!!(B&&B.fx),T=live?B.time:0,tp=u.type,tk=big(tp);ctx.save();ctx.translate(q.x,q.y);if(tp!=='rifle'||!window.GeneralAsset01)ell(0,3,tk?29:16,8,'#1f1d1499');
 let ox=0,oy=0,rot=0,sx=1,sy=1;
 if(live){const hasS=!!walkState(tp)||!!SP3I[tp];if(u.mv&&!(hasS&&!tk)){if(tk){oy=Math.sin(T*30+u.ph)*.6;rot=Math.sin(T*7+u.ph)*.012;}else if(tp==='cav'){const g=Math.sin(T*13+u.ph);oy=-Math.abs(g)*3.4;rot=g*.05;sy=1+g*.03;}else{const g=Math.sin(T*9+u.ph);oy=-Math.abs(g)*2.6;rot=g*.035;}}
 else sy=1+Math.sin(T*2.2+u.ph)*.014;
@@ -1053,7 +1077,8 @@ const ht=T-(u.hitT??-9);if(ht<.15&&!RM)ox+=Math.sin(ht*90)*1.6;
 const bt=T-(u.born??-9);if(bt<.22){const k=.55+.45*bt/.22;sx*=k;sy*=k;}}
 const fc=live?faceOf(u,T):(u.team?-1:1),fl=fc<0;ctx.translate(ox*fc,oy);ctx.rotate(rot*fc);ctx.scale(US*sx*(tp==='heavy'?1.2:1),US*sy*(tp==='heavy'?1.2:1));
 const fr=live&&!SP3I[tp]?frameFor(u,T):null,TT=fr&&TUR[tp]&&TUR[tp][fr[0]];ctx.save();
-if(SP3I[tp]){const f3=frame3(u,T,live);sp3(tp,u.team,f3[0],f3[1]);if(live){const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);sp3(tp,u.team,f3[0],f3[1],'w');ctx.globalAlpha=1;}}}
+if(tp==='rifle'&&window.GeneralAsset01){a01Live(u,T,live);}
+else if(SP3I[tp]){const f3=frame3(u,T,live);sp3(tp,u.team,f3[0],f3[1]);if(live){const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);sp3(tp,u.team,f3[0],f3[1],'w');ctx.globalAlpha=1;}}}
 else if(TT){const hf=hullOf(u),el=elevOf(u,T);drawTank(tp,u.team,fr[0],fr[1],hf,fc,el,TT);const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);drawTank(tp,u.team,fr[0],fr[1],hf,fc,el,TT,'w');ctx.globalAlpha=1;}}
 else{if(fl)ctx.scale(-1,1);if(fr)drawFrame(tp,u.team,fr[0],fr[1]);else body(tp,u.team);overlay(tp);
 if(live){const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);if(fr)drawFrame(tp,u.team,fr[0],fr[1],'w');else body(tp,u.team,'w');ctx.globalAlpha=1;}}}
@@ -1174,7 +1199,8 @@ for(let i=0;i<5;i++){const a=i*1.26+w;ell(q.x+Math.cos(a)*13,q.y-20+Math.sin(a)*
 function drawDead(d){TIER_NOW=tierOf(d.lv||1);const q=p(d.x,d.y),tk=big(d.type),k=d.t,ds=sheetOf(d.type,'death')||(SP3I[d.type]?1:null);
 const fl=(d.f??(d.team?-1:1))<0;const a=ds?(k<1.6?1:Math.max(0,1-(k-1.6)/.6)):tk?Math.max(0,Math.min(1,1-(k-1.4)/.6)):Math.max(0,Math.min(1,1-(k-.5)/.5));if(a<=0)return;
 ctx.save();ctx.translate(q.x,q.y);ctx.globalAlpha=a;
-if(SP3I[d.type]){const hs=US*(d.type==='heavy'?1.2:1);ctx.scale(hs,hs);const fi=Math.min(3,Math.floor(k/.8*4));sp3(d.type,d.team,4,fi);if(k<.1){ctx.globalAlpha=a*.7;sp3(d.type,d.team,4,fi,'w');}}
+if(d.type==='rifle'&&window.GeneralAsset01){ctx.scale(US,US);a01Dead(d);}
+else if(SP3I[d.type]){const hs=US*(d.type==='heavy'?1.2:1);ctx.scale(hs,hs);const fi=Math.min(3,Math.floor(k/.8*4));sp3(d.type,d.team,4,fi);if(k<.1){ctx.globalAlpha=a*.7;sp3(d.type,d.team,4,fi,'w');}}
 else if(ds){ctx.scale(US,US);if(fl)ctx.scale(-1,1);const fi=Math.min(ds.n-1,Math.floor(k/.65*ds.n));drawFrame(d.type,d.team,'death',fi);if(k<.1){ctx.globalAlpha=a*.7;drawFrame(d.type,d.team,'death',fi,'w');}}
 else if(tk){ell(0,3,29,8,'#1f1d1466');ctx.scale(US,US);if(fl)ctx.scale(-1,1);const ws=walkState(d.type);if(ws){drawFrame(d.type,d.team,ws,0);ctx.globalAlpha=a*Math.min(.6,k*2);drawFrame(d.type,d.team,ws,0,'k');}else{body(d.type,d.team);ctx.globalAlpha=a*Math.min(.6,k*2);body(d.type,d.team,'k');}}
 else{const f=Math.min(1,k/.35);ctx.rotate((fl?1:-1)*f*1.2);ctx.translate(0,-f*3);ctx.scale(US,US*(1-.2*f));if(fl)ctx.scale(-1,1);body(d.type,d.team);if(k<.12){ctx.globalAlpha=a*.7;body(d.type,d.team,'w');}}
