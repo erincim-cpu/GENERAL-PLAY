@@ -4,7 +4,7 @@
 'use strict';
 const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
-const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=10, MAX_LOADING=2, PILOT_READY=8;
+const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=32, MAX_LOADING=2, PILOT_READY=8;
 let active=0,serial=0;
 const normalize=(dir)=>((Math.round(dir)%8)+8)%8;
 const key=(type,d)=>type+':'+d;
@@ -38,7 +38,7 @@ function request(type,d){
 }
 function draw(g,type,dir,state,frame,scale,team=null){
  const cfg=registry.get(type),row=rows.indexOf(state);if(!cfg||row<0)return false;
- const e=request(type,dir);if(!e||e.state!=='ready')return false;
+ let e=request(type,dir);if(!e||e.state!=='ready'){const d=normalize(dir);e=[...entries.values()].filter(v=>v.type===type&&v.state==='ready').sort((a,b)=>Math.min(Math.abs(a.d-d),8-Math.abs(a.d-d))-Math.min(Math.abs(b.d-d),8-Math.abs(b.d-d)))[0];if(!e)return false;e.last=++serial;}
  const n=counts[state],f=((Math.floor(frame)%n)+n)%n,c=cfg.cell,s=scale*cfg.scale;
  g.drawImage(e.image,f*c,row*c,c,c,-s/2,-s*cfg.anchor,s,s);return true;
 }
