@@ -53,7 +53,7 @@ const DB='general-v2-local',STORE='packs',KEY='all-v2';
 function dbOpen(){return new Promise((ok,bad)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{req.result.createObjectStore(STORE);};req.onsuccess=()=>ok(req.result);req.onerror=()=>bad(req.error);req.onblocked=()=>bad(Error('Depolama kilitli'));});}
 async function stored(write,value,key=KEY){const db=await dbOpen();try{return await new Promise((ok,bad)=>{const tx=db.transaction(STORE,write?'readwrite':'readonly'),store=tx.objectStore(STORE),req=write?store.put(value,key):store.get(key);tx.oncomplete=()=>ok(req.result);tx.onerror=()=>bad(tx.error);tx.onabort=()=>bad(tx.error);});}finally{db.close();}}
 function config(t,p){root.GeneralGraphicsV2.register(t,{cell:128,anchor:330/512,urls:enabled?p.urls:Array(8).fill(null)});}
-function toggle(on){enabled=!!on&&packs.size>0;for(const [t,p] of packs)config(t,p);if(enabled&&packs.has('rifle'))for(let d=0;d<8;d++)root.GeneralGraphicsV2.request('rifle',d);return enabled;}
+function toggle(on){enabled=!!on&&packs.size>0;for(const [t,p] of packs)config(t,p);if(enabled)for(const t of packs.keys())root.GeneralGraphicsV2.request(t,3);return enabled;}
 async function install(data){
  if(!data||typeof data!=='object')throw Error('Paket geçersiz.');
  const next=new Map();
@@ -78,16 +78,16 @@ function panel(){
  if(!wrap||!menu||!battle||!input||!status||!button||!close)return;
  if(!root.GeneralGraphicsV2){status.textContent='V2 motoru yüklenemedi. Sayfayı yenileyin.';return;}
  let busy=false;
- function sync(){for(const t of [menu,battle]){t.textContent=enabled?'V2 '+packs.size+'/16':'V2';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent=enabled?'V1 grafiğe dön':'V2 grafiğe geç';button.disabled=busy||!root.GeneralPilot.ready;}
+ function sync(){for(const t of [menu,battle]){t.textContent=enabled?'V2 '+packs.size+'/16':'V1 · V2 yükle';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent='V2 grafikleri etkinleştir';button.disabled=busy||!root.GeneralPilot.ready||enabled;}
  function setOpen(open){wrap.hidden=!open;sync();}
  menu.onclick=battle.onclick=e=>{e.stopPropagation();setOpen(wrap.hidden);};
  close.onclick=e=>{e.stopPropagation();setOpen(false);};
  wrap.addEventListener('pointerdown',e=>e.stopPropagation());
  battle.addEventListener('pointerdown',e=>e.stopPropagation());
  input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{const saved=await load([...input.files],(n,total)=>status.textContent='Atlaslar: '+n+'/'+total);status.textContent='V2 aktif · '+packs.size+'/16 birlik. '+(saved?'Kaydedildi.':'Tarayıcı kaydı yapılamadı.');}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
- button.onclick=e=>{e.stopPropagation();const on=toggle(!enabled);status.textContent=on?'V2 aktif · '+packs.size+'/16 birlik':'V1 aktif';sync();};
+ button.onclick=e=>{e.stopPropagation();const on=toggle(true);status.textContent=on?'V2 aktif · '+packs.size+'/16 birlik':'V1 aktif';sync();};
  busy=true;input.disabled=true;status.textContent='Kayıtlı V2 paketi kontrol ediliyor…';sync();
- restore().then(ok=>{status.textContent=ok?'V2 aktif · '+packs.size+'/16 birlik otomatik açıldı.':'16 birlikli V2 ZIP dosyasını seçin.';}).catch(()=>{status.textContent='Kayıtlı paket yok veya okunamadı. Önceki ZIP dosyasını seçin.';}).finally(()=>{busy=false;input.disabled=false;sync();});
+ restore().then(ok=>{status.textContent=ok?'V2 aktif · '+packs.size+'/16 birlik otomatik açıldı.':'16 birlikli V2 ZIP dosyasını seçin.';}).catch(()=>{status.textContent='Kayıtlı paket yok veya okunamadı. Önceki ZIP dosyasını seçin.';}).finally(()=>{busy=false;input.disabled=false;if(packs.size<16)setOpen(true);sync();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
 })(window);
