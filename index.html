@@ -381,6 +381,7 @@ window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,
 <script src="assets/asset03-directional.js"></script>
 <script src="assets/asset04-directional.js"></script>
 <script src="assets/asset05-directional.js"></script>
+<script src="assets/asset06-directional.js"></script>
 <script>
 /* 8.5 · SPRITE SHEET'LER: dışarıda üretilen kare kare animasyonlar (0 = mavi, 1 = kızıl). SHM: kare sayısı, kare boyu, ölçek, taban hizası. */
 const SHM={"rifle": {"walk": {"n": 6, "fw": 167.0, "fh": 200, "s": 0.3109, "by": 196, "top": 4}, "attack": {"n": 4, "fw": 192.0, "fh": 107, "s": 0.6061, "by": 102, "top": 4}, "death": {"n": 4, "fw": 203.75, "fh": 200, "s": 0.324, "by": 196, "top": 3}}, "mg": {"walk": {"n": 5, "fw": 174.0, "fh": 150, "s": 0.3944, "by": 145, "top": 4}, "attack": {"n": 2, "fw": 272.0, "fh": 168, "s": 0.2875, "by": 163, "top": 4}, "death": {"n": 4, "fw": 244.0, "fh": 176, "s": 0.3356, "by": 171, "top": 4}}, "cav": {"walk": {"n": 4, "fw": 288.0, "fh": 194, "s": 0.3978, "by": 189, "top": 4}, "attack": {"n": 4, "fw": 234.0, "fh": 200, "s": 0.4021, "by": 196, "top": 3}, "death": {"n": 4, "fw": 214.0, "fh": 200, "s": 0.4114, "by": 196, "top": 22}}, "gun": {"move": {"n": 4, "fw": 280.0, "fh": 141, "s": 0.3387, "by": 136, "top": 4}, "attack": {"n": 2, "fw": 280.0, "fh": 141, "s": 0.3373, "by": 136, "top": 4}}, "acar": {"move": {"n": 4, "fw": 236.0, "fh": 133, "s": 0.3507, "by": 128, "top": 4}, "attack": {"n": 2, "fw": 286.0, "fh": 172, "s": 0.2868, "by": 167, "top": 4}}, "ltank": {"move": {"n": 4, "fw": 230.0, "fh": 144, "s": 0.3744, "by": 139, "top": 4}, "attack": {"n": 3, "fw": 324.0, "fh": 184, "s": 0.2992, "by": 179, "top": 4}}, "mtank": {"move": {"n": 4, "fw": 248.0, "fh": 122, "s": 0.4126, "by": 117, "top": 4}, "attack": {"n": 2, "fw": 452.0, "fh": 173, "s": 0.3098, "by": 168, "top": 24}}, "bomber": {"fly": {"n": 4, "fw": 212.0, "fh": 87, "s": 0.4286, "by": 82, "top": 4}}};
@@ -1050,7 +1051,7 @@ if(fired){row=team?3:2;fi=Math.min(3,Math.floor((BASE_RATE-B.bcool[team])/.4*4))
 ctx.save();if(team)ctx.scale(-1,1);sp3('hq',team,row,fi);if(B.bhit&&B.time-B.bhit[team]<.1){ctx.globalAlpha=.55;sp3('hq',team,row,fi,'w');ctx.globalAlpha=1;}ctx.restore();return -SP3H.hq-6;}
 /* Asset 01 display-only state: direction follows projected movement or aim. */
 const A01last=new Map(), A01dead=new WeakMap();
-function directionalAsset(t){return t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:null;}
+function directionalAsset(t){return t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:t==='gun'?window.GeneralAsset06:null;}
 function a01Live(u,T,live){
  const a=directionalAsset(u.type),q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
  const goal=p(BASE[u.team?0:1],7);
@@ -1063,13 +1064,13 @@ function a01Live(u,T,live){
   if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
  const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
  const frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(Math.max(0,T)*(state==='run'?13:state==='walk'?8:3)+(u.ph||0))%a.counts[state];
- a.draw(ctx,dir,state,frame,u.type==='cav'?132:104);
+ a.draw(ctx,dir,state,frame,u.type==='gun'?142:u.type==='cav'?132:104);
 }
 function a01Dead(d){
  const a=directionalAsset(d.type);let dir=A01dead.get(d);
  if(dir==null){const q=p(d.x,d.y),goal=p(BASE[d.team?0:1],7);dir=a.direction(goal.x-q.x,goal.y-q.y,d.team?4:0);let dist=.4;
  for(const v of A01last.values()){if(v.team!==d.team||v.type!==d.type)continue;const n=Math.hypot(v.x-d.x,v.y-d.y);if(n<dist&&Math.abs(B.time-v.T)<2.5){dir=v.dir;dist=n;}}A01dead.set(d,dir);}
- a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),d.type==='cav'?132:104);
+ a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),d.type==='gun'?142:d.type==='cav'?132:104);
 }
 
 function soldier(u){
