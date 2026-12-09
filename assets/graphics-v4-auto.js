@@ -6,7 +6,7 @@ const types=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar',
 const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=16,MAX_QUEUE=16;
 const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
 try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
-const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':''),normalize=d=>((Math.round(d)%8)+8)%8;
+const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':['cav','ltank','mtank','heavy'].includes(t)?':r50':''),normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
 function notify(){root.dispatchEvent(new Event('general-v4-status'));}
 function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null,saved:saved.size,restored,generated,diskError};}
@@ -26,9 +26,9 @@ async function init(){
  return enginePromise;
 }
 function makeModel(T,type){
- if(tank[type])return root.GeneralV4Models.build(T,tank[type]);
+ if(tank[type])return root.GeneralV50Models.build(T,tank[type]);
  if(['rifle','mg','at','storm'].includes(type))return root.GeneralV49Infantry.build(T,type);
- if(['cav','gun','mortar','atgun'].includes(type))return root.GeneralV44Units.build(T,type);
+ if(['cav','gun','mortar','atgun'].includes(type))return root.GeneralV50Support.build(T,type);
  return root.GeneralV45Units.build(T,type);
 }
 function prepare(E,type,team){
@@ -82,7 +82,7 @@ async function build(job){
  const E=await init();if(!enabled||job.epoch!==epoch||error)return;
  const A=prepare(E,job.type,job.team),canvas=document.createElement('canvas');canvas.width=C*8;canvas.height=C*5;const g=canvas.getContext('2d',{willReadFrequently:true});
  let valid=false;
- for(const margin of [1,1.18,1.40]){const span=A.span*margin;E.camera.left=-span/2;E.camera.right=span/2;E.camera.top=span*330/512;E.camera.bottom=-span*182/512;E.camera.updateProjectionMatrix();g.clearRect(0,0,canvas.width,canvas.height);
+ for(const margin of ['cav','ltank','mtank','heavy'].includes(job.type)?[1.18]:[1,1.18,1.40]){const span=A.span*margin;E.camera.left=-span/2;E.camera.right=span/2;E.camera.top=span*330/512;E.camera.bottom=-span*182/512;E.camera.updateProjectionMatrix();g.clearRect(0,0,canvas.width,canvas.height);
  for(let row=0;row<states.length;row++){const s=states[row];for(let f=0;f<counts[s];f++){
   if(!enabled||job.epoch!==epoch||error){canvas.width=canvas.height=1;return;}
   pose(E,A,s,f,job.d);g.drawImage(E.renderer.domElement,f*C,row*C);await sleep();
@@ -104,7 +104,7 @@ async function pump(){
  finally{active=null;notify();if(enabled&&pending.size)setTimeout(pump,0);else clearAsset();}
 }
 function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});setTimeout(pump,0);}
-function draw(g,type,d,s,f,scale,team=0){if(!enabled||!counts[s])return false;d=normalize(d);team=teamId(team);const e=cache.get(key(type,d,team));if(!e){request(type,d,team);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-scale/2,-scale*330/512,scale,scale);return true;}
+function draw(g,type,d,s,f,scale,team=0){if(!enabled||!counts[s])return false;d=normalize(d);team=teamId(team);const e=cache.get(key(type,d,team));if(!e){request(type,d,team);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);return true;}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
 root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
 refreshDisk();if(enabled){request('rifle',3,0);request('rifle',7,1);}
