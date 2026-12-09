@@ -43,9 +43,9 @@ function draw(g,type,dir,state,frame,scale,team=null){
  g.drawImage(e.image,f*c,row*c,c,c,-s/2,-s*cfg.anchor,s,s);return true;
 }
 function adapt(type,legacy){
- if(!legacy||!registry.has(type))return legacy;
+ if(!legacy||(!registry.has(type)&&!root.GeneralV4Auto))return legacy;
  const cached=adapters.get(type);if(cached?.legacy===legacy)return cached.wrapper;
- const wrapper=Object.freeze({...legacy,draw(g,d,s,f,scale=104,team=null){if(!draw(g,type,d,s,f,scale,team))legacy.draw(g,d,s,f,scale);}});adapters.set(type,{legacy,wrapper});return wrapper;
+ const wrapper=Object.freeze({...legacy,draw(g,d,s,f,scale=104,team=null){if(root.GeneralV4Auto?.draw(g,type,d,s,f,scale))return;if(!draw(g,type,d,s,f,scale,team))legacy.draw(g,d,s,f,scale);}});adapters.set(type,{legacy,wrapper});return wrapper;
 }
 function status(type){
  const cfg=registry.get(type);return dirs.map((dir,d)=>({dir,state:!cfg||!cfg.urls[d]?'missing':entries.get(key(type,d))?.state||'unloaded'}));
