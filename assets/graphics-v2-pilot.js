@@ -77,19 +77,22 @@ async function loadTrial(file,progress=()=>{}){const data=await decodePack([file
 root.GeneralPilot=Object.freeze({load,loadTrial,endTrial,toggle,indexZip,crc32,get trialCount(){return trial.size;},get ready(){return packs.size>0;},get enabled(){return enabled;},get count(){return packs.size;}});
 function panel(){
  const wrap=document.getElementById('v2Panel'),menu=document.getElementById('v2MenuBtn'),battle=document.getElementById('v2BattleBtn');
- const trialInput=document.getElementById('v4Files'),trialOff=document.getElementById('v4Off');
+ const trialInput=document.getElementById('v4Files'),trialOff=document.getElementById('v4Off'),autoOn=document.getElementById('v4AutoOn'),autoOff=document.getElementById('v4AutoOff'),autoStatus=document.getElementById('v4AutoStatus'),auto=root.GeneralV4Auto;
  const input=document.getElementById('v2Files'),status=document.getElementById('v2Status'),button=document.getElementById('v2Toggle'),close=document.getElementById('v2Close');
  if(!wrap||!menu||!battle||!input||!status||!button||!close)return;
  if(!root.GeneralGraphicsV2){status.textContent='V2 motoru yüklenemedi. Sayfayı yenileyin.';return;}
  let busy=false;
- function sync(){for(const t of [menu,battle]){t.textContent=trial.size?'V4 TEST '+trial.size:enabled?'V2 '+packs.size+'/16':'V1 · V2 yükle';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent='V2 grafikleri etkinleştir';button.disabled=busy||!root.GeneralPilot.ready||enabled||trial.size>0;if(trialInput)trialInput.disabled=busy;if(trialOff)trialOff.disabled=busy||!trial.size;}
+ function sync(){const v=auto?.snapshot();for(const t of [menu,battle]){t.textContent=v?.enabled&&!v.error?(v.ready?'V4 '+v.types+'/16':'V4 hazırlanıyor'):trial.size?'V4 TEST '+trial.size:enabled?'V2 '+packs.size+'/16':'V1 · V2 yükle';t.setAttribute('aria-expanded',String(!wrap.hidden));}button.textContent='V2 grafikleri etkinleştir';button.disabled=busy||!root.GeneralPilot.ready||enabled||trial.size>0||!!v?.enabled;if(trialInput)trialInput.disabled=busy;if(trialOff)trialOff.disabled=busy||!trial.size;if(autoOn)autoOn.disabled=busy||!!(v?.enabled&&!v.error);if(autoOff)autoOff.disabled=!v?.enabled;if(autoStatus)autoStatus.textContent=!v?'V4 motoru yüklenemedi.':v.error?v.error:v.enabled?'V4.5 otomatik · '+v.ready+' yön hazır, '+v.types+'/16 birlikten en az bir yön hazır. '+(v.active?'Üretiliyor: '+v.active+'. ':'')+'Hazır olmayan yönlerde V2/V1 kullanılır.':'Otomatik V4 kapalı. Önceki grafikler kullanılıyor.';}
+ root.addEventListener('general-v4-status',sync);
+ if(autoOn)autoOn.onclick=()=>{if(busy)return;endTrial();auto?.setEnabled(true);sync();};
+ if(autoOff)autoOff.onclick=()=>{auto?.setEnabled(false);endTrial();sync();};
  function setOpen(open){wrap.hidden=!open;sync();}
  menu.onclick=battle.onclick=e=>{e.stopPropagation();setOpen(wrap.hidden);};
  close.onclick=e=>{e.stopPropagation();setOpen(false);};
  wrap.addEventListener('pointerdown',e=>e.stopPropagation());
  battle.addEventListener('pointerdown',e=>e.stopPropagation());
- input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{const saved=await load([...input.files],(n,total)=>status.textContent='Atlaslar: '+n+'/'+total);status.textContent='V2 aktif · '+packs.size+'/16 birlik. '+(saved?'Kaydedildi.':'Tarayıcı kaydı yapılamadı.');}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
- if(trialInput)trialInput.onchange=async()=>{if(busy||!trialInput.files.length)return;busy=true;input.disabled=true;sync();try{const n=await loadTrial(trialInput.files[0],(a,b)=>status.textContent='V4 atlas: '+a+'/'+b);status.textContent='V4 geçici test · '+n+' birlik. V2 kayıtları değişmedi.';}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;trialInput.value='';sync();}};
+ input.onchange=async()=>{if(busy||!input.files.length)return;busy=true;input.disabled=true;sync();status.textContent='Atlaslar kontrol ediliyor…';try{auto?.setEnabled(false);const saved=await load([...input.files],(n,total)=>status.textContent='Atlaslar: '+n+'/'+total);status.textContent='V2 aktif · '+packs.size+'/16 birlik. '+(saved?'Kaydedildi.':'Tarayıcı kaydı yapılamadı.');}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;input.value='';sync();}};
+ if(trialInput)trialInput.onchange=async()=>{if(busy||!trialInput.files.length)return;busy=true;input.disabled=true;sync();try{auto?.setEnabled(false);const n=await loadTrial(trialInput.files[0],(a,b)=>status.textContent='V4 atlas: '+a+'/'+b);status.textContent='V4 geçici test · '+n+' birlik. V2 kayıtları değişmedi.';}catch(e){status.textContent=e.message;}finally{busy=false;input.disabled=false;trialInput.value='';sync();}};
  if(trialOff)trialOff.onclick=e=>{e.stopPropagation();if(busy)return;endTrial();status.textContent='V4 test kapatıldı. Önceki grafikler geri geldi.';sync();};
  button.onclick=e=>{e.stopPropagation();const on=toggle(true);status.textContent=on?'V2 aktif · '+packs.size+'/16 birlik':'V1 aktif';sync();};
  busy=true;input.disabled=true;status.textContent='Kayıtlı V2 paketi kontrol ediliyor…';sync();
@@ -106,7 +109,7 @@ function panel(){
    }catch(e){status.textContent='V2 sunucu paketi açılamadı. ZIP dosyasını seçin.';return;}
   }
   status.textContent='V2 aktif · '+packs.size+'/16 birlik otomatik açıldı.';
- })().finally(()=>{busy=false;input.disabled=false;if(packs.size<16)setOpen(true);sync();});
+ })().finally(()=>{busy=false;input.disabled=false;if(packs.size<16&&!auto?.enabled)setOpen(true);sync();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
 })(window);
