@@ -1,7 +1,7 @@
 /* V4.7: versioned local sprite cache; independent of V2 storage. */
 (function(root){
 'use strict';
-const DB='general-v4-atlas-cache',STORE='atlas',REV='v45-r2',LIMIT=48*1024*1024;
+const DB='general-v4-atlas-cache',STORE='atlas',REV='v48-factions-r1',LIMIT=48*1024*1024;
 let connection=null,available=true;
 function open(){
  if(!available)return Promise.reject(Error('Yerel önbellek kullanılamıyor'));
