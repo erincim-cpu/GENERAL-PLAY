@@ -1,17 +1,17 @@
-/* V3.6 — local GLB/glTF inspection and clip-driven sprite baking. */
+/* V3.7 — local GLB/glTF, named-node part mapping, clip or procedural sprite baking. */
 (function(){
 'use strict';
 const panel=document.createElement('section');panel.className='panel';panel.id='modelLab';
-panel.innerHTML='<h2>V3.6 · Gerçek 3B model laboratuvarı</h2><p>GLB veya glTF + BIN + doku dosyalarını birlikte seç. Model ve animasyonlar cihazda kalır. WebGL2 ve ilk açılışta Three.js CDN bağlantısı gerekir. Model üretimi yapılmaz; mevcut animasyon klipleri kullanılır.</p><label>Model ve bağlı dosyalar<input id="mFiles" type="file" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp"></label><canvas id="mCanvas" width="512" height="512" style="max-width:440px;margin:12px auto"></canvas><div class="controls"><label>Birlik<select id="mUnit"></select></label><label>Yön<select id="mDir"></select></label><label>Hareket<select id="mState"></select></label><label>Modelin ön yönü<select id="mFront"><option value="0">+Z</option><option value="90">+X</option><option value="180">−Z</option><option value="270">−X</option></select></label><label>Ölçek<input id="mZoom" type="range" min="50" max="125" value="100"></label></div><div id="mClips" class="controls"></div><div class="controls"><button id="mPlay" disabled>Oynat</button><button id="mStep" disabled>Sonraki kare</button><button id="mPng" disabled>512 px PNG</button><button id="mExport" disabled>8 yönlü ZIP oluştur</button><button id="mCancel" disabled>İptal</button></div><progress id="mProgress" max="272" value="0" style="width:100%;margin:8px 0"></progress><p id="mInfo"></p><p id="mStatus" role="status">Bir model seç.</p><small>Beş harekete ayrı klip ata. Eksik klip varsa ZIP oluşturulmaz. 45° ortografik kamera, sabit merkez, şeffaf zemin, 512 px kaynak render, 256 px oyun hücresi. Klipler modelde hazırlanmış olmalı; otomatik iskelet ve parça tanıma henüz yok.</small>';
+panel.innerHTML='<h2>V3.7 · Gerçek 3B model ve parça laboratuvarı</h2><p>GLB veya glTF + BIN + doku dosyalarını birlikte seç. Model ve animasyonlar cihazda kalır. WebGL2 ve ilk açılışta Three.js CDN bağlantısı gerekir. Modelin mevcut animasyon klipleri veya ayrı düğümlere dayalı deneysel tank hareketleri kullanılır.</p><label>Model ve bağlı dosyalar<input id="mFiles" type="file" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp"></label><canvas id="mCanvas" width="512" height="512" style="max-width:440px;margin:12px auto"></canvas><div class="controls"><label>Birlik<select id="mUnit"></select></label><label>Yön<select id="mDir"></select></label><label>Hareket<select id="mState"></select></label><label>Modelin ön yönü<select id="mFront"><option value="0">+Z</option><option value="90">+X</option><option value="180">−Z</option><option value="270">−X</option></select></label><label>Ölçek<input id="mZoom" type="range" min="50" max="125" value="100"></label></div><div class="controls"><button id="mDemo" type="button">Örnek orta tankı aç</button></div><div id="mParts"></div><div id="mClips" class="controls"></div><div class="controls"><button id="mPlay" disabled>Oynat</button><button id="mStep" disabled>Sonraki kare</button><button id="mPng" disabled>512 px PNG</button><button id="mExport" disabled>8 yönlü ZIP oluştur</button><button id="mCancel" disabled>İptal</button></div><progress id="mProgress" max="272" value="0" style="width:100%;margin:8px 0"></progress><p id="mInfo"></p><p id="mStatus" role="status">Bir model seç.</p><small>Beş harekete ayrı klip veya geçerli parça hareketi ata. Eksik hareket varsa ZIP oluşturulmaz. 45° ortografik kamera, sabit merkez, şeffaf zemin, 512 px kaynak render, 256 px oyun hücresi. Parça adları önerilir; eksen ve bağlantılar elle doğrulanır. Örnek tank geometrik bir test modelidir.</small>';
 document.querySelector('main').insertBefore(panel,document.getElementById('videoPanel'));
 const el=id=>document.getElementById(id),status=t=>el('mStatus').textContent=t;
 const D=['N','NE','E','SE','S','SW','W','NW'],C={idle:4,walk:8,run:8,fire:6,death:8},S=Object.keys(C),L=['Bekleme','Yürüme','Koşma','Ateş','İmha'];
 units.forEach((t,i)=>el('mUnit').add(new Option(String(i+1).padStart(2,'0')+' · '+names[i],t)));el('mUnit').value='mtank';
 D.forEach((d,i)=>el('mDir').add(new Option(d,i)));el('mDir').value='3';S.forEach((s,i)=>el('mState').add(new Option(L[i],s)));
 for(let i=0;i<S.length;i++){const label=document.createElement('label');label.textContent=L[i]+' klibi';const select=document.createElement('select');select.id='mClip-'+S[i];select.add(new Option('Atanmamış',''));label.append(select);el('mClips').append(label);}
-let T,Loader,renderer,scene,camera,pivot,model,mixer,clips=[],frame=0,playing=false,busy=false,cancel=false,last=0,span=4,resources=[],action=null,identity=0,sourceName='';
+let T,Loader,renderer,scene,camera,pivot,model,mixer,clips=[],frame=0,playing=false,busy=false,cancel=false,last=0,span=4,resources=[],action=null,identity=0,sourceName='',rig=null;
 const view=el('mCanvas').getContext('2d');
-function ready(){const yes=!!model&&!busy;for(const id of ['mPlay','mStep','mPng'])el(id).disabled=!yes;el('mExport').disabled=!yes||!S.every(s=>el('mClip-'+s).value!=='');el('mCancel').disabled=!busy||!model;}
+function ready(){const yes=!!model&&!busy;for(const id of ['mPlay','mStep','mPng'])el(id).disabled=!yes;el('mExport').disabled=!yes||!S.every(available);el('mDemo').disabled=busy;el('mCancel').disabled=!busy||!model;}
 function lock(on){busy=on;for(const x of panel.querySelectorAll('input,select'))x.disabled=on;ready();}
 async function engine(){
  if(renderer)return;
@@ -25,17 +25,21 @@ async function engine(){
 function dispose(o){if(!o)return;const seen=new Set();o.traverse(n=>{if(n.geometry&&!seen.has(n.geometry)){seen.add(n.geometry);n.geometry.dispose();}for(const m of (Array.isArray(n.material)?n.material:[n.material]))if(m&&!seen.has(m)){seen.add(m);for(const x of Object.values(m))if(x?.isTexture&&!seen.has(x)){seen.add(x);x.dispose();}m.dispose();}});}
 function stop(){playing=false;el('mPlay').textContent='Oynat';}
 function configCamera(zoom){const size=span/(zoom/100);camera.left=-size/2;camera.right=size/2;camera.top=size*330/512;camera.bottom=-size*182/512;camera.updateProjectionMatrix();}
-function getClip(s){const v=el('mClip-'+s).value;return v===''?null:clips[Number(v)];}
+function useRig(s){return el('mClip-'+s).value==='@rig';}
+function getClip(s){const v=el('mClip-'+s).value;return v===''||v==='@rig'?null:clips[Number(v)];}
+function available(s){return useRig(s)?['ltank','mtank','heavy'].includes(el('mUnit').value)&&!!rig?.can(s):!!getClip(s);}
 function pose(s,f,di,front,zoom){
- if(action){action.stop();action=null;}
- const clip=getClip(s);
+ if(action){action.stop();action=null;}if(rig)rig.restore();
+ const clip=getClip(s);let tilt=0;
  if(clip){action=mixer.clipAction(clip);action.reset();action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();const n=C[s],loop=s==='idle'||s==='walk'||s==='run';mixer.setTime(clip.duration*(loop?f/n:f/(n-1)));}
- pivot.rotation.y=Math.PI-di*Math.PI/4-front*Math.PI/180;configCamera(zoom);scene.updateMatrixWorld(true);renderer.render(scene,camera);
+ if(useRig(s)&&available(s))tilt=rig.apply(s,f,C[s]);
+ pivot.rotation.set(0,Math.PI-di*Math.PI/4-front*Math.PI/180,tilt,'YXZ');configCamera(zoom);scene.updateMatrixWorld(true);renderer.render(scene,camera);
 }
-function draw(){if(!model||busy)return;const s=el('mState').value;frame%=C[s];pose(s,frame,+el('mDir').value,+el('mFront').value,+el('mZoom').value);view.clearRect(0,0,512,512);view.drawImage(renderer.domElement,0,0);el('mInfo').textContent=sourceName+' · '+D[+el('mDir').value]+' · '+(frame+1)+' / '+C[s]+' · '+clips.length+' klip · '+(getClip(s)?getClip(s).name:'Klip atanmamış: sabit model');}
-function updateClips(){for(const s of S){const sel=el('mClip-'+s);sel.replaceChildren(new Option('Atanmamış',''));clips.forEach((c,i)=>sel.add(new Option((c.name||'Klip '+(i+1))+' · '+c.duration.toFixed(2)+' sn',i)));const aliases={idle:/idle|stand|wait/i,walk:/walk|move/i,run:/run|sprint/i,fire:/fire|attack|shoot/i,death:/death|die|destroy/i};const i=clips.findIndex(c=>aliases[s].test(c.name));if(i>=0)sel.value=String(i);}}
-el('mFiles').onchange=async e=>{
- const fs=[...e.target.files];e.target.value='';if(!fs.length||busy)return;stop();lock(true);el('mCancel').disabled=true;let urls=[],incoming=null;
+function draw(){if(!model||busy)return;const s=el('mState').value;frame%=C[s];pose(s,frame,+el('mDir').value,+el('mFront').value,+el('mZoom').value);view.clearRect(0,0,512,512);view.drawImage(renderer.domElement,0,0);el('mInfo').textContent=sourceName+' · '+D[+el('mDir').value]+' · '+(frame+1)+' / '+C[s]+' · '+clips.length+' klip · '+(getClip(s)?getClip(s).name:useRig(s)?(available(s)?'Deneysel parça hareketi':'Parça eşleme eksik'):'Klip atanmamış: sabit model');}
+function updateClips(){for(const s of S){const sel=el('mClip-'+s);sel.replaceChildren(new Option('Atanmamış',''),new Option('Deneysel tank parça hareketi','@rig'));clips.forEach((c,i)=>sel.add(new Option((c.name||'Klip '+(i+1))+' · '+c.duration.toFixed(2)+' sn',i)));const aliases={idle:/idle|stand|wait/i,walk:/walk|move/i,run:/run|sprint/i,fire:/fire|attack|shoot/i,death:/death|die|destroy/i};const i=clips.findIndex(c=>aliases[s].test(c.name));if(i>=0)sel.value=String(i);else if(rig?.can(s)&&['ltank','mtank','heavy'].includes(el('mUnit').value))sel.value='@rig';}}
+el('mFiles').onchange=e=>{const fs=[...e.target.files];e.target.value='';loadModel(fs);};
+async function loadModel(fs){
+ if(!fs.length||busy)return;stop();lock(true);el('mCancel').disabled=true;let urls=[],incoming=null;
  try{
   const mains=fs.filter(f=>/\.(glb|gltf)$/i.test(f.name));if(mains.length!==1)throw Error('Tam bir GLB veya bir glTF modeli seç.');if(fs.reduce((a,f)=>a+f.size,0)>100*1024*1024)throw Error('Model paketi 100 MB sınırını aşıyor.');
   status('3B motor ve model açılıyor…');await engine();const map=new Map();
@@ -47,21 +51,22 @@ el('mFiles').onchange=async e=>{
   // Preserve original node transforms for animation. Normalize in a separate parent.
   const normalizer=new T.Group(),factor=3/Math.max(size.x,size.y,size.z);normalizer.scale.setScalar(factor);normalizer.position.set(-center.x*factor,-box.min.y*factor,-center.z*factor);normalizer.add(incoming);
   const h=size.y*factor,radius=Math.hypot(size.x,size.z)*factor/2;const nextSpan=Math.max(radius*2/.90,(h+radius)*Math.SQRT1_2/.60,radius*Math.SQRT1_2/.31,3.5);
-  if(action){action.stop();action=null;}if(mixer)mixer.stopAllAction();if(model){pivot.remove(model);dispose(model);}resources.forEach(URL.revokeObjectURL);resources=urls;urls=[];
-  model=normalizer;pivot.add(model);incoming=null;mixer=new T.AnimationMixer(gltf.scene);clips=gltf.animations.filter(c=>Number.isFinite(c.duration)&&c.duration>0);span=nextSpan;sourceName=main.name;identity++;frame=0;updateClips();status('Model yüklendi. Klipleri ve ön yönü kontrol et.'); 
+  if(action){action.stop();action=null;}if(mixer)mixer.stopAllAction();if(rig){rig.dispose();rig=null;}if(model){pivot.remove(model);dispose(model);}resources.forEach(URL.revokeObjectURL);resources=urls;urls=[];
+  model=normalizer;pivot.add(model);incoming=null;mixer=new T.AnimationMixer(gltf.scene);clips=gltf.animations.filter(c=>Number.isFinite(c.duration)&&c.duration>0);span=nextSpan;sourceName=main.name;identity++;frame=0;rig=window.GeneralModelParts.create(T,gltf.scene,el('mParts'),()=>{ready();draw();});updateClips();status('Model yüklendi. Klipleri, parça eşlemesini ve ön yönü kontrol et.'); 
  }catch(err){if(incoming)dispose(incoming);status('Model açılamadı: '+err.message+' · Draco/KTX2 gibi özel sıkıştırmalar bu sürümde desteklenmez.');}finally{urls.forEach(URL.revokeObjectURL);lock(false);draw();}
-};
+}
+el('mDemo').onclick=async()=>{if(busy)return;try{status('Örnek model açılıyor…');const res=await fetch('models/v37-medium-demo.gltf');if(!res.ok)throw Error('Örnek model bulunamadı.');const b=await res.blob();el('mUnit').value='mtank';el('mFront').value='0';await loadModel([new File([b],'v37-medium-demo.gltf',{type:'model/gltf+json'})]);}catch(e){status(e.message);}};
 for(const id of ['mUnit','mDir','mState','mFront','mZoom',...S.map(s=>'mClip-'+s)])el(id).addEventListener('input',()=>{frame=0;ready();draw();});
 el('mPlay').onclick=()=>{if(!model||busy)return;playing=!playing;el('mPlay').textContent=playing?'Duraklat':'Oynat';last=0;};
 el('mStep').onclick=()=>{stop();frame=(frame+1)%C[el('mState').value];draw();};
 el('mPng').onclick=()=>{if(model&&!busy)el('mCanvas').toBlob(b=>{if(b)download(b,'general-'+el('mUnit').value+'-'+D[+el('mDir').value]+'-'+el('mState').value+'-'+frame+'.png');},'image/png');};
 el('mCancel').onclick=()=>{cancel=true;el('mCancel').disabled=true;};
 el('mExport').onclick=async()=>{
- if(!model||busy||!S.every(s=>getClip(s)))return;stop();cancel=false;lock(true);const id=identity,t=el('mUnit').value,front=+el('mFront').value,zoom=+el('mZoom').value,files=[],p=el('mProgress');p.value=0;
+ if(!model||busy||!S.every(available))return;stop();cancel=false;lock(true);const id=identity,t=el('mUnit').value,front=+el('mFront').value,zoom=+el('mZoom').value,files=[],p=el('mProgress');p.value=0;
  try{for(let di=0;di<8;di++){const atlas=cv(2048,1280),g=atlas.getContext('2d');for(let ri=0;ri<S.length;ri++){const s=S[ri];for(let f=0;f<C[s];f++){
   if(cancel||identity!==id)throw Error('İptal edildi. Paket kaydedilmedi.');pose(s,f,di,front,zoom);g.drawImage(renderer.domElement,f*256,ri*256,256,256);p.value++;status(D[di]+' · '+s+' · '+p.value+'/272');await new Promise(ok=>setTimeout(ok,0));
  }}validate(atlas);const b=await blob(atlas,'image/webp');files.push({name:t+'/'+D[di]+'.webp',bytes:new Uint8Array(await b.arrayBuffer())});}
- if(cancel)throw Error('İptal edildi.');const z=zipStore(files);if(z.length>40*1024*1024)throw Error('ZIP 40 MB sınırını aşıyor.');download(new Blob([z],{type:'application/zip'}),'general-'+t+'-v36-model.zip');status('8 atlas / 272 hücre · şeffaflık ve kenar kontrolü geçti. Hareket ve yönlerin görsel onayı gerekli.');
+ if(cancel)throw Error('İptal edildi.');const z=zipStore(files);if(z.length>40*1024*1024)throw Error('ZIP 40 MB sınırını aşıyor.');download(new Blob([z],{type:'application/zip'}),'general-'+t+'-v37-model.zip');status('8 atlas / 272 hücre · şeffaflık ve kenar kontrolü geçti. Hareket ve yönlerin görsel onayı gerekli.');
  }catch(e){status('Dışa aktarılamadı: '+e.message+' · Kenar kesiliyorsa ölçeği küçült.');}finally{lock(false);draw();}
 };
 function tick(t){if(playing&&!busy&&model&&!document.hidden&&t-last>=125){last=t;frame=(frame+1)%C[el('mState').value];draw();}requestAnimationFrame(tick);}
