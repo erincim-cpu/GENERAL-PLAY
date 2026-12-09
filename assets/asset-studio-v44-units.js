@@ -7,7 +7,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 function pose(type,state,t){
  const q=clamp(t),a=q*Math.PI*2,move=state==='walk'||state==='run',fast=state==='run',fall=state==='death'?q:0,flash=state==='fire'?Math.max(0,1-Math.abs(q-.4)/.25):0;
  if(type==='cav'){
-  const p={body:[0,1.02+(move?.045*Math.sin(a*2):0)-fall*.69,0],roll:[0,0,-fall*1.34],neck:[move?.12*Math.sin(a):-.035*Math.sin(a),0,0],rider:[move?-.10*Math.sin(a):0,0,fall*.25],tail:[.12*Math.sin(a),.20*Math.sin(a),0]};
+  const p={body:[0,1.02+(move?.045*Math.sin(a*2):0)-fall*.69,0],roll:[0,0,-fall*1.34],neck:[move?.12*Math.sin(a):-.035*Math.sin(a),0,0],rider:[(move?-.10*Math.sin(a):0)-flash*.16,0,fall*.25],tail:[.12*Math.sin(a),.20*Math.sin(a),0],riderArmL:[-.68-flash*.32,0,-.16],riderArmR:[-.70-flash*.36,0,.16]};
   for(let i=0;i<4;i++){const s=Math.sin(a+([0,Math.PI,Math.PI*.5,Math.PI*1.5][i]));p['leg'+i]=[move?s*(fast?.76:.43):fall*(i%2?.6:-.6),0,0];p['shin'+i]=[move?Math.max(0,-s)*(fast?.95:.55):fall*.60,0,0];}
   return p;
  }
@@ -39,7 +39,7 @@ function build(T,type){
   const rider=j('u_rider',roll,0,.46,-.05);rotations.rider=rider.name;
   oval('rider_coat',rider,cloth,0,.27,0,.18,.30,.12);oval('rider_head',rider,skin,0,.64,0,.093,.12,.09);oval('rider_helmet',rider,dark,0,.70,0,.13,.074,.13);
   box('rider_pack',rider,leather,0,.28,-.14,.25,.27,.12);
-  for(const side of [-1,1]){const leg=oval('rider_leg',rider,cloth,side*.23,-.11,0,.087,.28,.08);leg.rotation.z=side*.45;box('rider_boot',rider,dark,side*.32,-.28,.10,.12,.17,.19);const arm=oval('rider_arm',rider,cloth,side*.18,.24,.11,.067,.20,.07);arm.rotation.x=-.80;}
+  for(const side of [-1,1]){const leg=oval('rider_leg',rider,cloth,side*.23,-.11,0,.087,.28,.08);leg.rotation.z=side*.45;box('rider_boot',rider,dark,side*.32,-.28,.10,.12,.17,.19);const armJoint=j('u_rider_arm'+(side<0?'L':'R'),rider,side*.18,.40,0);rotations[side<0?'riderArmL':'riderArmR']=armJoint.name;oval('rider_arm',armJoint,cloth,0,-.16,.11,.067,.20,.07);}
  }else{
   const platform=j('u_platform',roll);const e=j('u_equipment',platform,0,type==='mortar'?.35:.72,0);positions.equipment={name:e.name,base:[0,type==='mortar'?.35:.72,0]};
   const tilt=j('u_tilt',e);rotations.tilt=tilt.name;
@@ -55,6 +55,7 @@ function build(T,type){
    const shape=mesh('fictional_front_silhouette',tilt,cyl,dark,0,.12,.52,at?.13:.18,at?1.34:1.05,at?.13:.18);shape.rotation.x=Math.PI/2;
   }
  }
+ const init=pose(type,'idle',0);for(const [k,name] of Object.entries(rotations))scene.getObjectByName(name).rotation.set(...(init[k]||[0,0,0]),'XYZ');
  const clips=Object.keys(counts).map(state=>{const n=counts[state],loop=['idle','walk','run'].includes(state),duration=durations[state],samples=loop?n+1:n,times=Array.from({length:samples},(_,i)=>duration*i/(samples-1)),ps=times.map(t=>pose(type,state,t/duration)),tracks=[];
   for(const [k,name] of Object.entries(rotations)){tracks.push(new T.QuaternionKeyframeTrack(name+'.quaternion',times,ps.flatMap(p=>{const q=new T.Quaternion().setFromEuler(new T.Euler(...(p[k]||[0,0,0]),'XYZ'));return[q.x,q.y,q.z,q.w];})));}
   for(const [k,{name,base}] of Object.entries(positions))tracks.push(new T.VectorKeyframeTrack(name+'.position',times,ps.flatMap(p=>(p[k]||[0,0,0]).map((v,i)=>v+base[i]))));
