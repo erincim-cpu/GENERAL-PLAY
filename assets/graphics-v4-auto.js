@@ -9,7 +9,7 @@ try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
 const key=(t,d)=>t+':'+d,normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
 function notify(){root.dispatchEvent(new Event('general-v4-status'));}
-function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,active:active?.type||null};}
+function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null};}
 function dispose(obj){if(!obj)return;const seen=new Set;obj.traverse(n=>{if(n.geometry&&!seen.has(n.geometry)){seen.add(n.geometry);n.geometry.dispose();}for(const m of Array.isArray(n.material)?n.material:[n.material])if(m&&!seen.has(m)){seen.add(m);for(const t of Object.values(m))if(t?.isTexture&&!seen.has(t)){seen.add(t);t.dispose();}m.dispose();}});}
 function clearAsset(){if(asset){asset.mixer?.stopAllAction();engine?.pivot.remove(asset.holder);dispose(asset.source);asset=null;}}
 async function init(){
@@ -41,7 +41,7 @@ function prepare(E,type){
  camera.left=-span/2;camera.right=span/2;camera.top=span*330/512;camera.bottom=-span*182/512;camera.updateProjectionMatrix();
  const mixer=gltf.animations.length?new T.AnimationMixer(source):null,clips=new Map(gltf.animations.map(c=>[c.name,c])),nodes=[];
  if(tank[type])source.traverse(n=>{if(n.name==='turret'||n.name==='barrel'||/^wheel_(left|right)_/.test(n.name)||n.userData?.generalTread)nodes.push({n,p:n.position.clone(),q:n.quaternion.clone()});});
- asset={type,source,holder,mixer,clips,nodes,action:null};return asset;
+ asset={type,source,holder,mixer,clips,nodes,span,action:null};return asset;
 }
 function pose(E,A,s,f,d){
  const {T,pivot,renderer,scene,camera}=E,n=counts[s];let tilt=0;
@@ -61,15 +61,21 @@ function pose(E,A,s,f,d){
 function trim(){while(cache.size>MAX_READY){const e=[...cache.values()].sort((a,b)=>a.last-b.last)[0];cache.delete(e.key);e.canvas.width=e.canvas.height=1;}}
 async function build(job){
  const E=await init();if(!enabled||job.epoch!==epoch||error)return;
- const A=prepare(E,job.type),canvas=document.createElement('canvas');canvas.width=C*8;canvas.height=C*5;const g=canvas.getContext('2d');
+ const A=prepare(E,job.type),canvas=document.createElement('canvas');canvas.width=C*8;canvas.height=C*5;const g=canvas.getContext('2d',{willReadFrequently:true});
+ let valid=false;
+ for(const margin of [1,1.18,1.40]){const span=A.span*margin;E.camera.left=-span/2;E.camera.right=span/2;E.camera.top=span*330/512;E.camera.bottom=-span*182/512;E.camera.updateProjectionMatrix();g.clearRect(0,0,canvas.width,canvas.height);
  for(let row=0;row<states.length;row++){const s=states[row];for(let f=0;f<counts[s];f++){
   if(!enabled||job.epoch!==epoch||error){canvas.width=canvas.height=1;return;}
   pose(E,A,s,f,job.d);g.drawImage(E.renderer.domElement,f*C,row*C);await sleep();
  }}
  // Detect empty or clipped cells before exposing a new atlas.
  const pix=g.getImageData(0,0,canvas.width,canvas.height).data,W=canvas.width;
- for(let row=0;row<states.length;row++)for(let f=0;f<counts[states[row]];f++){let solid=0,edge=0;for(let y=0;y<C;y++)for(let x=0;x<C;x++){const a=pix[((row*C+y)*W+f*C+x)*4+3];if(a>24){solid++;if(x===0||y===0||x===C-1||y===C-1)edge++;}}if(solid<8||edge>0)throw Error('Boş veya kenarı kesilmiş sprite: '+job.type+' '+states[row]+' '+f);}
- if(!enabled||job.epoch!==epoch||error)return;
+ valid=true;
+ for(let row=0;row<states.length;row++)for(let f=0;f<counts[states[row]];f++){let solid=0,edge=0;for(let y=0;y<C;y++)for(let x=0;x<C;x++){const a=pix[((row*C+y)*W+f*C+x)*4+3];if(a>24){solid++;if(x===0||y===0||x===C-1||y===C-1)edge++;}}if(solid<8||edge>0)valid=false;}
+ if(valid)break;
+ }
+ if(!valid){canvas.width=canvas.height=1;throw Error('Boş veya kenarı kesilmiş sprite: '+job.type);}
+ if(!enabled||job.epoch!==epoch||error){canvas.width=canvas.height=1;return;}
  cache.set(job.key,{...job,canvas,last:++serial});trim();
 }
 async function pump(){
