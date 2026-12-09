@@ -60,6 +60,7 @@ const video=$('localVideo'),stage=$('videoStrip').getContext('2d');
 const say=(t,err=false)=>{$('videoStatus').textContent=t;$('videoStatus').className=err?'warn':'ok';};
 function invalidate(){staged=null;stage.clearRect(0,0,768,96);refresh();}
 function refresh(){
+ video.controls=!loading;
  const valid=video.readyState>=2&&Number.isFinite(video.duration)&&video.duration>0;
  $('extractVideo').disabled=loading||busy||!valid;
  $('applyVideo').disabled=loading||busy||!staged||staged.t!==u()||staged.di!==d()||staged.st!==s();
@@ -114,5 +115,6 @@ $('referenceFile').onchange=e=>{
 };
 $('refClear').onclick=()=>{if(refUrl)URL.revokeObjectURL(refUrl);refUrl=null;$('referencePreview').removeAttribute('src');$('referencePreview').hidden=true;$('referenceNote').textContent='Referans seçilmedi.';};
 window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);if(refUrl)URL.revokeObjectURL(refUrl);});
+window.addEventListener('studio-status',refresh);
 refresh();
 })(window);
