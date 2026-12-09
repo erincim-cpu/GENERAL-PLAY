@@ -6,10 +6,10 @@ const counts={idle:4,walk:8,run:8,fire:6,death:8},durations={idle:1.4,walk:1,run
 function pose(type,state,t){
  const q=Math.max(0,Math.min(1,t)),a=q*Math.PI*2,move=state==='walk'||state==='run',fast=state==='run',air=['fighter','bomber','zeppelin'].includes(type),fall=state==='death'?q:0,k=state==='fire'?Math.max(0,1-Math.abs(q-.4)/.22):0;
  return {body:[0,(air?.045*Math.sin(a):move?.015*Math.sin(a*2):0)-fall*(air?.30:.04),0],
- roll:[air?fall*.55:0,0,air?(move?.09*Math.sin(a):0)-fall*.70:fall*.18],
+ roll:[air?fall*.55-k*.065:0,0,air?(move?.09*Math.sin(a):0)-fall*.70:fall*.18],
  turret:[0,state==='idle'?.055*Math.sin(a):0,0],equipment:[-k*.09,0,0],
  wheels:[move?a*(fast?2:1):0,0,0],
- prop:[0,0,a*(fast?4:2)],rudder:[0,.10*Math.sin(a),0]};
+ prop:[0,0,a*(fast?2:1)],rudder:[0,.10*Math.sin(a),0],bay:[k*.52,0,0]};
 }
 function build(T,type){
  if(!labels[type])throw Error('Unknown unit');
@@ -23,7 +23,7 @@ function build(T,type){
  const body=j('v_body',scene),roll=j('v_roll',body),rotations=[['roll',roll.name]];
  function animated(n,p,k,x,y,z){const o=j(n,p,x,y,z);rotations.push([k,n]);return o;}
  function tire(parent,side,z,id,r){const w=animated('v_wheel_'+id,parent,'wheels',side,r,z);m('tire',w,wheel,rubber,0,0,0,.18,r*2,r*2);m('hub',w,wheel,rim,Math.sign(side)*.10,0,0,.045,r*1.28,r*1.28);box('hub_mark',w,dark,Math.sign(side)*.13,r*.38,0,.027,.09,.04);}
- function prop(parent,x,y,z,id){const p=animated('v_prop_'+id,parent,'prop',x,y,z);box('blade',p,dark,0,0,0,.075,.66,.035);box('blade',p,dark,0,0,0,.66,.075,.035);oval('hub',p,rim,0,0,.025,.075,.075,.08);}
+ function prop(parent,x,y,z,id){const p=animated('v_prop_'+id,parent,'prop',x,y,z);box('blade',p,dark,0,0,0,.075,.66,.035);box('blade_tip',p,rim,0,.27,0,.077,.10,.038);oval('hub',p,rim,0,0,.025,.075,.075,.08);}
  if(type==='acar'){
   box('chassis',roll,dark,0,.42,0,1.13,.24,2.15);oval('armored_hull',roll,paint,0,.71,.04,.64,.35,1.06);
   box('hood',roll,paint,0,.75,.72,.83,.28,.68);box('visor',roll,glass,0,.94,.42,.68,.12,.10);
@@ -54,6 +54,7 @@ function build(T,type){
    if(b){oval('engine_nacelle',roll,dark,side*.72,.31,.32,.20,.19,.48);prop(roll,side*.72,.31,.78,'b'+side);}
   }
   if(!b)prop(roll,0,.30,1.21,'nose');
+  if(b){const bay=animated('v_bay',roll,'bay',0,.13,-.18);box('underside_panel',bay,dark,0,-.025,.12,.22,.045,.42);}
   const rudder=animated('v_rudder',roll,'rudder',0,.40,-.99*scale);box('tail_fin',rudder,paint,0,.22,0,.065,.49,.37);
  }
  const clips=Object.keys(counts).map(state=>{
