@@ -13,7 +13,7 @@ html,body{margin:0;background:#12110c}
 body{display:flex;justify-content:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
 <body>
 <div id="g">
 <style>
@@ -76,9 +76,9 @@ body{display:flex;justify-content:center}
 #g .stars .off{color:#5a5240}
 </style>
 
-<div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · v8.18</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="v2MenuBtn" type="button" aria-label="V2 Grafik Testi" aria-controls="v2Panel" aria-expanded="false">V2</button><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
+<div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · v8.18</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="v2MenuBtn" type="button" aria-label="Grafik ayarları" aria-controls="v2Panel" aria-expanded="false">Grafik</button><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
 <button id="suTab" style="display:none" aria-label="Süper kullanıcı paneli">SU</button><div id="suPanel" aria-label="Süper kullanıcı"></div>
-<div id="v2Panel" hidden><b class="st">V2 GRAFİK MOTORU</b><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">16 birlikli V2 ZIP paketi veya eski piyade paketi</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" onclick="window.open('assets/asset-studio.html?v=45','_blank','noopener')">Asset Studio V4.5</button><button type="button" id="v2Close">Kapat</button></div><label for="v4Files">V4 geçici birlik testi (Studio ZIP)</label><input type="file" id="v4Files" accept=".zip"><button type="button" id="v4Off" disabled>V4 testi kapat</button><p>V4 testi yalnızca bu oturumda geçerlidir; kayıtlı V2 grafikleri değişmez.</p></div>
+<div id="v2Panel" hidden><b class="st">V4.5 / V2 GRAFİK MOTORU</b><p id="v4AutoStatus">Otomatik V4 hazırlanıyor…</p><div class="v2actions"><button type="button" id="v4AutoOn">V4.5 otomatik aç</button><button type="button" id="v4AutoOff">V2 / V1 geri dön</button></div><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">16 birlikli V2 ZIP paketi veya eski piyade paketi</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" onclick="window.open('assets/asset-studio.html?v=45','_blank','noopener')">Asset Studio V4.5</button><button type="button" id="v2Close">Kapat</button></div><label for="v4Files">V4 geçici birlik testi (Studio ZIP)</label><input type="file" id="v4Files" accept=".zip"><button type="button" id="v4Off" disabled>V4 testi kapat</button><p>V4 testi yalnızca bu oturumda geçerlidir; kayıtlı V2 grafikleri değişmez.</p></div>
 <div id="sndPanel"><b class="st">SES</b><label>Efektler <input type="range" id="sndFx" min="0" max="1" step=".05"></label><label>Müzik <input type="range" id="sndMu" min="0" max="1" step=".05"></label><small class="muted">En sola çekmek kapatır.</small></div>
 
 <div class="pages">
@@ -309,7 +309,7 @@ body{display:flex;justify-content:center}
 </style>
 <div class="hud"><button class="hbtn st" id="retreat">ÇIKIŞ</button><div class="hp blue"><i id="hb0"></i><span>MAVİ<b id="hp0">100%</b></span></div><div class="mid"><small id="battleMode"></small><b id="clockBox">⏱ <span id="clock">0:00</span></b><small id="goalTxt">Kaleyi yık</small></div><div class="hp red"><i id="hb1"></i><span><b id="hp1">100%</b>KIZIL</span></div><button class="hbtn" id="pause">Ⅱ</button></div>
 <div class="crow flip" id="row1"><div class="erow"><div class="ebar red"><i id="eb1"></i><span id="et1"></span></div><div class="tsl" id="tsl1"></div><button class="eco" id="eco1"></button></div><div class="bc" id="cards1"></div></div>
-<div class="field" id="field"><canvas id="arena" width="960" height="640"></canvas><span class="cap" id="battleStatus"></span><button type="button" id="v2BattleBtn" aria-label="V2 Grafik Testi" aria-controls="v2Panel" aria-expanded="false">V2</button></div>
+<div class="field" id="field"><canvas id="arena" width="960" height="640"></canvas><span class="cap" id="battleStatus"></span><button type="button" id="v2BattleBtn" aria-label="Grafik ayarları" aria-controls="v2Panel" aria-expanded="false">Grafik</button></div>
 <div class="crow" id="row0"><div class="erow"><div class="ebar"><i id="eb0"></i><span id="et0"></span></div><div class="tsl" id="tsl0"></div><button class="eco" id="eco0"></button></div><div class="bc" id="cards0"></div></div>
 <div class="result" id="result"><div class="box"><h2 class="st" id="resTitle"></h2><div class="bigstars stars" id="resStars"></div><p class="muted" id="resText" style="font-size:13px"></p><div class="mode"><button class="brass" id="resMain"></button><button id="resAlt"></button></div></div></div>
 </section>
@@ -401,9 +401,9 @@ window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,
 <script src="assets/asset14-directional.js"></script>
 <script src="assets/asset15-directional.js"></script>
 <script src="assets/asset16-directional.js"></script>
-<script src="assets/graphics-v2.js?v=10"></script>
+<script src="assets/asset-studio-model-rig.js?v=38"></script><script src="assets/asset-studio-v4-models.js?v=41"></script><script src="assets/asset-studio-v43-infantry.js?v=43"></script><script src="assets/asset-studio-v44-units.js?v=44"></script><script src="assets/asset-studio-v45-units.js?v=45"></script><script src="assets/graphics-v4-auto.js?v=46"></script><script src="assets/graphics-v2.js?v=46"></script>
 <script src="assets/graphics-v2-config.js"></script>
-<script src="assets/graphics-v2-pilot.js?v=45"></script>
+<script src="assets/graphics-v2-pilot.js?v=46"></script>
 <script>
 /* 8.5 · SPRITE SHEET'LER: dışarıda üretilen kare kare animasyonlar (0 = mavi, 1 = kızıl). SHM: kare sayısı, kare boyu, ölçek, taban hizası. */
 const SHM={"rifle": {"walk": {"n": 6, "fw": 167.0, "fh": 200, "s": 0.3109, "by": 196, "top": 4}, "attack": {"n": 4, "fw": 192.0, "fh": 107, "s": 0.6061, "by": 102, "top": 4}, "death": {"n": 4, "fw": 203.75, "fh": 200, "s": 0.324, "by": 196, "top": 3}}, "mg": {"walk": {"n": 5, "fw": 174.0, "fh": 150, "s": 0.3944, "by": 145, "top": 4}, "attack": {"n": 2, "fw": 272.0, "fh": 168, "s": 0.2875, "by": 163, "top": 4}, "death": {"n": 4, "fw": 244.0, "fh": 176, "s": 0.3356, "by": 171, "top": 4}}, "cav": {"walk": {"n": 4, "fw": 288.0, "fh": 194, "s": 0.3978, "by": 189, "top": 4}, "attack": {"n": 4, "fw": 234.0, "fh": 200, "s": 0.4021, "by": 196, "top": 3}, "death": {"n": 4, "fw": 214.0, "fh": 200, "s": 0.4114, "by": 196, "top": 22}}, "gun": {"move": {"n": 4, "fw": 280.0, "fh": 141, "s": 0.3387, "by": 136, "top": 4}, "attack": {"n": 2, "fw": 280.0, "fh": 141, "s": 0.3373, "by": 136, "top": 4}}, "acar": {"move": {"n": 4, "fw": 236.0, "fh": 133, "s": 0.3507, "by": 128, "top": 4}, "attack": {"n": 2, "fw": 286.0, "fh": 172, "s": 0.2868, "by": 167, "top": 4}}, "ltank": {"move": {"n": 4, "fw": 230.0, "fh": 144, "s": 0.3744, "by": 139, "top": 4}, "attack": {"n": 3, "fw": 324.0, "fh": 184, "s": 0.2992, "by": 179, "top": 4}}, "mtank": {"move": {"n": 4, "fw": 248.0, "fh": 122, "s": 0.4126, "by": 117, "top": 4}, "attack": {"n": 2, "fw": 452.0, "fh": 173, "s": 0.3098, "by": 168, "top": 24}}, "bomber": {"fly": {"n": 4, "fw": 212.0, "fh": 87, "s": 0.4286, "by": 82, "top": 4}}};
