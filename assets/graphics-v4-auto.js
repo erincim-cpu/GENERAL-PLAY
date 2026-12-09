@@ -3,13 +3,13 @@
 (function(root){
 'use strict';
 const types=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar','ltank','mtank','heavy','fighter','bomber','zeppelin'];
-const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=24,MAX_QUEUE=16;
-const cache=new Map(),pending=new Map(),failed=new Set();let active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
+const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=16,MAX_QUEUE=16;
+const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
 try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
 const key=(t,d)=>t+':'+d,normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
 function notify(){root.dispatchEvent(new Event('general-v4-status'));}
-function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null};}
+function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null,saved:saved.size,restored,generated,diskError};}
 function dispose(obj){if(!obj)return;const seen=new Set;obj.traverse(n=>{if(n.geometry&&!seen.has(n.geometry)){seen.add(n.geometry);n.geometry.dispose();}for(const m of Array.isArray(n.material)?n.material:[n.material])if(m&&!seen.has(m)){seen.add(m);for(const t of Object.values(m))if(t?.isTexture&&!seen.has(t)){seen.add(t);t.dispose();}m.dispose();}});}
 function clearAsset(){if(asset){asset.mixer?.stopAllAction();engine?.pivot.remove(asset.holder);dispose(asset.source);asset=null;}}
 async function init(){
@@ -59,7 +59,25 @@ function pose(E,A,s,f,d){
  pivot.rotation.set(0,Math.PI-d*Math.PI/4,tilt,'YXZ');scene.updateMatrixWorld(true);renderer.render(scene,camera);
 }
 function trim(){while(cache.size>MAX_READY){const e=[...cache.values()].sort((a,b)=>a.last-b.last)[0];cache.delete(e.key);e.canvas.width=e.canvas.height=1;}}
+async function refreshDisk(){if(!disk)return;try{const keys=await disk.list();saved.clear();for(const k of keys)saved.add(k);notify();}catch(e){diskError='Yerel kayıt kullanılamıyor.';notify();}}
+async function restore(job){
+ if(!disk)return false;
+ try{const blob=await disk.get(job.key);if(!blob)return false;const url=URL.createObjectURL(blob);
+ try{const image=await new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>bad(Error('Kayıt bozuk'));im.src=url;});
+ if(image.naturalWidth!==C*8||image.naturalHeight!==C*5)throw Error('Kayıt boyutu hatalı');
+ if(!enabled||job.epoch!==epoch)return false;
+ const canvas=document.createElement('canvas');canvas.width=C*8;canvas.height=C*5;canvas.getContext('2d').drawImage(image,0,0);
+ cache.set(job.key,{...job,canvas,last:++serial});saved.add(job.key);restored++;trim();return true;
+ }catch(e){await disk.remove(job.key);saved.delete(job.key);return false;}finally{URL.revokeObjectURL(url);}
+ }catch(e){diskError='Yerel kayıt okunamadı; grafik yeniden üretilecek.';return false;}
+}
+async function persist(job,canvas){if(!disk)return;const rev=diskEpoch;
+ try{const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob||rev!==diskEpoch)return;await disk.put(job.key,blob);if(rev===diskEpoch)await refreshDisk();}catch(e){diskError='Yerel kayıt yapılamadı; oturum içi grafikler kullanılacak.';notify();}
+}
+async function resetDisk(){diskEpoch++;try{if(disk)await disk.clear();saved.clear();diskError='';notify();return true;}catch(e){diskError='Yerel kayıt silinemedi.';notify();return false;}}
 async function build(job){
+ if(await restore(job))return;
+ if(!enabled||job.epoch!==epoch||error)return;
  const E=await init();if(!enabled||job.epoch!==epoch||error)return;
  const A=prepare(E,job.type),canvas=document.createElement('canvas');canvas.width=C*8;canvas.height=C*5;const g=canvas.getContext('2d',{willReadFrequently:true});
  let valid=false;
@@ -76,7 +94,7 @@ async function build(job){
  }
  if(!valid){canvas.width=canvas.height=1;throw Error('Boş veya kenarı kesilmiş sprite: '+job.type);}
  if(!enabled||job.epoch!==epoch||error){canvas.width=canvas.height=1;return;}
- cache.set(job.key,{...job,canvas,last:++serial});trim();
+ cache.set(job.key,{...job,canvas,last:++serial});trim();generated++;await persist(job,canvas);
 }
 async function pump(){
  if(active||!enabled||error||!pending.size)return;
@@ -85,8 +103,8 @@ async function pump(){
  finally{active=null;notify();if(enabled&&!error&&pending.size)setTimeout(pump,0);else clearAsset();}
 }
 function request(type,d){if(!enabled||error||!types.includes(type))return;d=normalize(d);const k=key(type,d);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,epoch,last:++serial});setTimeout(pump,0);}
-function draw(g,type,d,s,f,scale){if(!enabled||error||!counts[s])return false;d=normalize(d);const e=cache.get(key(type,d));if(!e){request(type,d);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-scale/2,-scale*330/512,scale,scale);return true;}
+function draw(g,type,d,s,f,scale){if(!enabled||!counts[s])return false;d=normalize(d);const e=cache.get(key(type,d));if(!e){request(type,d);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-scale/2,-scale*330/512,scale,scale);return true;}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
-root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,get enabled(){return enabled;}});
-if(enabled)request('rifle',3);
+root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
+refreshDisk();if(enabled)request('rifle',3);
 })(window);
