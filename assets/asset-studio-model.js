@@ -30,7 +30,7 @@ function pose(s,f,di,front,zoom){
  if(action){action.stop();action=null;}
  const clip=getClip(s);
  if(clip){action=mixer.clipAction(clip);action.reset();action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();const n=C[s],loop=s==='idle'||s==='walk'||s==='run';mixer.setTime(clip.duration*(loop?f/n:f/(n-1)));}
- pivot.rotation.y=Math.PI+di*Math.PI/4-front*Math.PI/180;configCamera(zoom);scene.updateMatrixWorld(true);renderer.render(scene,camera);
+ pivot.rotation.y=Math.PI-di*Math.PI/4-front*Math.PI/180;configCamera(zoom);scene.updateMatrixWorld(true);renderer.render(scene,camera);
 }
 function draw(){if(!model||busy)return;const s=el('mState').value;frame%=C[s];pose(s,frame,+el('mDir').value,+el('mFront').value,+el('mZoom').value);view.clearRect(0,0,512,512);view.drawImage(renderer.domElement,0,0);el('mInfo').textContent=sourceName+' · '+D[+el('mDir').value]+' · '+(frame+1)+' / '+C[s]+' · '+clips.length+' klip · '+(getClip(s)?getClip(s).name:'Klip atanmamış: sabit model');}
 function updateClips(){for(const s of S){const sel=el('mClip-'+s);sel.replaceChildren(new Option('Atanmamış',''));clips.forEach((c,i)=>sel.add(new Option((c.name||'Klip '+(i+1))+' · '+c.duration.toFixed(2)+' sn',i)));const aliases={idle:/idle|stand|wait/i,walk:/walk|move/i,run:/run|sprint/i,fire:/fire|attack|shoot/i,death:/death|die|destroy/i};const i=clips.findIndex(c=>aliases[s].test(c.name));if(i>=0)sel.value=String(i);}}
