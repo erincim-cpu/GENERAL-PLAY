@@ -6,7 +6,7 @@ const types=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar',
 const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=16,MAX_QUEUE=16;
 const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
 try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
-const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team),normalize=d=>((Math.round(d)%8)+8)%8;
+const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':''),normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
 function notify(){root.dispatchEvent(new Event('general-v4-status'));}
 function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null,saved:saved.size,restored,generated,diskError};}
@@ -27,7 +27,7 @@ async function init(){
 }
 function makeModel(T,type){
  if(tank[type])return root.GeneralV4Models.build(T,tank[type]);
- if(['rifle','mg','at','storm'].includes(type))return root.GeneralV43Infantry.build(T,type);
+ if(['rifle','mg','at','storm'].includes(type))return root.GeneralV49Infantry.build(T,type);
  if(['cav','gun','mortar','atgun'].includes(type))return root.GeneralV44Units.build(T,type);
  return root.GeneralV45Units.build(T,type);
 }
