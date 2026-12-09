@@ -72,12 +72,13 @@ async function restore(job){
  }catch(e){diskError='Yerel kayıt okunamadı; grafik yeniden üretilecek.';return false;}
 }
 async function persist(job,canvas){if(!disk)return;const rev=diskEpoch;
- try{const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob||rev!==diskEpoch)return;await disk.put(job.key,blob);if(rev===diskEpoch)await refreshDisk();}catch(e){diskError='Yerel kayıt yapılamadı; oturum içi grafikler kullanılacak.';notify();}
+ try{const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob||rev!==diskEpoch)return;await disk.put(job.key,blob);if(rev===diskEpoch)await refreshDisk();else await disk.remove(job.key);}catch(e){diskError='Yerel kayıt yapılamadı; oturum içi grafikler kullanılacak.';notify();}
 }
 async function resetDisk(){diskEpoch++;try{if(disk)await disk.clear();saved.clear();diskError='';notify();return true;}catch(e){diskError='Yerel kayıt silinemedi.';notify();return false;}}
 async function build(job){
  if(await restore(job))return;
- if(!enabled||job.epoch!==epoch||error)return;
+ if(!enabled||job.epoch!==epoch)return;
+ if(error){failed.add(job.key);return;}
  const E=await init();if(!enabled||job.epoch!==epoch||error)return;
  const A=prepare(E,job.type),canvas=document.createElement('canvas');canvas.width=C*8;canvas.height=C*5;const g=canvas.getContext('2d',{willReadFrequently:true});
  let valid=false;
@@ -97,12 +98,12 @@ async function build(job){
  cache.set(job.key,{...job,canvas,last:++serial});trim();generated++;await persist(job,canvas);
 }
 async function pump(){
- if(active||!enabled||error||!pending.size)return;
+ if(active||!enabled||!pending.size)return;
  const job=[...pending.values()].sort((a,b)=>b.last-a.last)[0];pending.delete(job.key);active=job;notify();
- try{await build(job);}catch(e){if(job.epoch===epoch){failed.add(job.key);if(!engine){error='3B motor açılamadı: '+e.message;pending.clear();}else console.warn('V4 atlas fallback',job.key,e.message);}}
- finally{active=null;notify();if(enabled&&!error&&pending.size)setTimeout(pump,0);else clearAsset();}
+ try{await build(job);}catch(e){if(job.epoch===epoch){failed.add(job.key);if(!engine){error='3B motor açılamadı: '+e.message;}else console.warn('V4 atlas fallback',job.key,e.message);}}
+ finally{active=null;notify();if(enabled&&pending.size)setTimeout(pump,0);else clearAsset();}
 }
-function request(type,d){if(!enabled||error||!types.includes(type))return;d=normalize(d);const k=key(type,d);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,epoch,last:++serial});setTimeout(pump,0);}
+function request(type,d){if(!enabled||!types.includes(type))return;d=normalize(d);const k=key(type,d);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,epoch,last:++serial});setTimeout(pump,0);}
 function draw(g,type,d,s,f,scale){if(!enabled||!counts[s])return false;d=normalize(d);const e=cache.get(key(type,d));if(!e){request(type,d);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-scale/2,-scale*330/512,scale,scale);return true;}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
 root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
