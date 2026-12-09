@@ -1,4 +1,4 @@
-/* Asset Studio V3.4 — three procedural tank variants, surface detailing, fixed camera. No gameplay hooks. */
+/* Asset Studio V3.5 — material-aware CPU shading, procedural tank geometry. No gameplay hooks. */
 (function(root){
 'use strict';
 const N=512,ANCHOR=330,S=98,E=Math.SQRT1_2,TAU=Math.PI*2;
@@ -14,6 +14,34 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const mix=(a,b,t)=>add(mul(a,1-t),mul(b,t));
+const lighting=Object.freeze({studio:Object.freeze({key:[-.55,-.38,.75],fill:.35,power:1.03,warm:0}),field:Object.freeze({key:[-.68,.20,.70],fill:.27,power:1.14,warm:.055}),overcast:Object.freeze({key:[-.25,-.20,.95],fill:.55,power:.72,warm:-.035})});
+const sat=x=>Math.max(0,Math.min(1,x));
+const linear=x=>Math.pow(sat(x/255),2.2);
+function material(col,paint){
+ if(col[0]>220&&col[1]>140&&col[2]<180)return {metal:0,rough:.7,emissive:true};
+ if(col===paint)return {metal:.12,rough:.76};
+ if(col[0]<48&&col[1]<52)return {metal:.55,rough:.91};
+ if(col[0]<80&&col[1]<84)return {metal:.68,rough:.56};
+ if(col[0]>110&&col[0]>col[1]+20)return {metal:.08,rough:.92};
+ return {metal:.36,rough:.67};
+}
+// Cook–Torrance-inspired local illumination, not a full PBR renderer.
+function shade(col,normal,view,light,preset,mat,wear=0,grain=0){
+ if(mat.emissive)return col.map(x=>Math.round(x));
+ const nv=Math.max(.001,dot(normal,view)),nl=Math.max(0,dot(normal,light)),half=norm(add(light,view)),nh=sat(dot(normal,half)),vh=sat(dot(view,half));
+ const rough=Math.max(.18,Math.min(.99,mat.rough+wear*.12)),a=rough*rough,a2=a*a;
+ const den=nh*nh*(a2-1)+1,D=a2/(Math.PI*den*den),k=(rough+1)**2/8;
+ const G=(nv/(nv*(1-k)+k))*(nl/(nl*(1-k)+k));
+ const ambient=preset.fill*(.67+.33*Math.max(0,normal[2]));
+ return col.map((channel,i)=>{
+  const albedo=linear(channel)*(1-wear*.10),f0=.04*(1-mat.metal)+albedo*mat.metal;
+  const F=f0+(1-f0)*(1-vh)**5,spec=Math.min(.55,D*G*F/Math.max(.005,4*nv*nl));
+  const direct=((1-mat.metal)*(1-F)*albedo+spec)*nl*preset.power;
+  const warm=1+preset.warm*(i===0?1:i===2?-1:0);
+  const radiance=Math.max(0,(ambient*albedo+direct)*warm);
+  return Math.max(0,Math.min(255,Math.round(Math.pow(radiance,1/2.2)*255+grain+4)));
+ });
+}
 const colors={cloth:[119,113,79],seam:[87,82,59],pants:[108,105,75],leather:[84,65,44],strap:[139,112,72],pack:[138,122,85],roll:[154,141,108],boot:[60,46,34],steel:[82,88,73],rim:[62,67,57],skin:[173,130,96],wood:[119,75,42],gun:[50,55,49],buck:[146,142,117]};
 function render(dir,state,frame,white=false,team=null,rig={}){
  const clamp=(v,a,b,f=0)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):f;
@@ -21,6 +49,7 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  const travelL=clamp(rig.leftTrack,-10000,10000,NaN),travelR=clamp(rig.rightTrack,-10000,10000,NaN);
  if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
  const model=models[rig.model]||models.mtank,detail=rig.detail!==false;
+ const modern=rig.shading!=='classic',preset=lighting[rig.light]||lighting.studio,lightDir=norm(preset.key),weather=clamp(rig.weather,0,1,.55);
  dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
  const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
  if(white){g.fillStyle='#fff';g.fillRect(0,0,N,N);}
@@ -34,7 +63,10 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  const light=norm([-.55,-.38,.75]),tone=.48+.53*Math.max(0,dot(normal,light))+.10*Math.max(0,dot(normal,view));
  const pts=world.map(project),depth=pts.reduce((r,v)=>r+v[2],0)/pts.length;
  const base=detail?(noise(...points[0])-.5)*8:0;
- faces.push({pts,depth,color:'rgb('+col.map(v=>Math.max(0,Math.min(255,Math.round(v*tone+7+base)))).join(',')+')'});}
+ const rgb=modern?shade(col,normal,view,lightDir,preset,material(col,paint),detail?weather:0,base*(.5+weather)):col.map(v=>Math.max(0,Math.min(255,Math.round(v*tone+7+base))));
+ const color='rgb('+rgb.join(',')+')';
+ const area=Math.abs(pts.reduce((sum,p,i)=>{const q=pts[(i+1)%pts.length];return sum+p[0]*q[1]-q[0]*p[1];},0))/2;
+ faces.push({pts,depth,color,rgb,gradient:modern&&detail&&area>400&&!material(col,paint).emissive});}
  function ell(center,rx,ry,rz,col,axis=[0,0,1],lat=8,lon=12){
   const z=norm(axis),x=norm(cross(Math.abs(z[2])>.93?[0,1,0]:[0,0,1],z)),y=cross(z,x),p=[];
   for(let j=0;j<=lat;j++){const a=Math.PI*j/lat;let row=[];for(let i=0;i<lon;i++){const b=TAU*i/lon;row.push(add(center,add(add(mul(x,rx*Math.sin(a)*Math.cos(b)),mul(y,ry*Math.sin(a)*Math.sin(b))),mul(z,rz*Math.cos(a)))));}p.push(row);}
@@ -101,7 +133,7 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  box([0,.76,.98],.30,.055,.065,metal);
  if(detail){
   // World-space armour chips and hatch seams, deterministic between frames.
-  for(let j=0;j<30;j++){const x=(noise(j,1,3)-.5)*.85,y=-.50+noise(j,2,4)*1.13;
+  for(let j=0;j<(modern?Math.round(12+weather*44):30);j++){const x=(noise(j,1,3)-.5)*.85,y=-.50+noise(j,2,4)*1.13;
    const z=.969+suspension,w=.018+noise(j,3,2)*.047;
    box([x,y,z],w,.009,.006,j%4===0?[117,85,57]:[125,132,108]);}
   for(const side of [-1,1]){box([side*.48,-.18,.97+suspension],.018,.68,.012,metal);
@@ -124,8 +156,11 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  if(death&&frame>2){ell([-.31,.32,.94],.21,.18,.08,[48,46,39]);box([1.03,-.48,.09],.21,.12,.08,metal);}
  
  faces.sort((a,b)=>a.depth-b.depth);
- for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
+ for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+ let fill=f.color;if(f.gradient&&typeof g.createLinearGradient==='function'){const xs=f.pts.map(p=>p[0]),ys=f.pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ if(x1-x0+y1-y0>2){const gr=g.createLinearGradient(x0,y0,x1,y1),rgb=v=>'rgb('+f.rgb.map(x=>Math.max(0,Math.min(255,Math.round(x+v)))).join(',')+')';gr.addColorStop(0,rgb(8));gr.addColorStop(.48,f.color);gr.addColorStop(1,rgb(-7-weather*5));fill=gr;}}
+ g.fillStyle=fill;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
  return cv;
 }
-root.GeneralTankRig=Object.freeze({counts,dirs,models,render,sourceSize:N,anchor:ANCHOR/N});
+root.GeneralTankRig=Object.freeze({counts,dirs,models,lighting,shade,render,sourceSize:N,anchor:ANCHOR/N});
 })(window);
