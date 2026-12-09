@@ -1,10 +1,15 @@
-/* Asset Studio V3.3 — isolated procedural medium-tank rig, no gameplay hooks. Not a textured V2 model. */
+/* Asset Studio V3.4 — three procedural tank variants, surface detailing, fixed camera. No gameplay hooks. */
 (function(root){
 'use strict';
-const N=512,ANCHOR=320,S=98,E=Math.SQRT1_2,TAU=Math.PI*2;
+const N=512,ANCHOR=330,S=98,E=Math.SQRT1_2,TAU=Math.PI*2;
 const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
-const cache=new Map();
+const models=Object.freeze({
+ ltank:Object.freeze({w:.82,l:.84,h:.90,tw:.87,tl:.89,th:.86,barrel:.84,wheels:5,paint:[108,116,83]}),
+ mtank:Object.freeze({w:1,l:1,h:1,tw:1,tl:1,th:1,barrel:1,wheels:6,paint:[91,105,76]}),
+ heavy:Object.freeze({w:1.16,l:1.12,h:1.12,tw:1.15,tl:1.12,th:1.07,barrel:1.12,wheels:7,paint:[82,91,69]})
+});
+function noise(x,y,z,k=0){let h=Math.imul(Math.round(x*1000)+7919*k,73856093)^Math.imul(Math.round(y*1000),19349663)^Math.imul(Math.round(z*1000),83492791);h=Math.imul(h^(h>>>16),0x45d9f3b);return ((h^(h>>>16))>>>0)/4294967295;}
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,s)=>a.map(v=>v*s),dot=(a,b)=>a.reduce((r,v,i)=>r+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm=a=>mul(a,1/(Math.hypot(...a)||1));
@@ -15,6 +20,7 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  const yaw=clamp(rig.hullYaw,-360,360,NaN),turretYaw=clamp(rig.turretYaw,-180,180,NaN),pitch=clamp(rig.pitch,-10,25),manualRecoil=clamp(rig.recoil,0,1,NaN);
  const travelL=clamp(rig.leftTrack,-10000,10000,NaN),travelR=clamp(rig.rightTrack,-10000,10000,NaN);
  if(!Object.hasOwn(counts,state))throw Error('Unknown animation');
+ const model=models[rig.model]||models.mtank,detail=rig.detail!==false;
  dir=((Math.round(dir)%8)+8)%8;frame=((Math.floor(frame)%counts[state])+counts[state])%counts[state];
  const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
  if(white){g.fillStyle='#fff';g.fillRect(0,0,N,N);}
@@ -22,12 +28,13 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  const phase=TAU*frame/counts[state],moving=state==='walk'||state==='run',run=state==='run';
  const gait=moving?Math.sin(phase):0,op=moving?Math.cos(phase):0,fire=state==='fire',death=state==='death';
  const collapse=death?Math.min(1,frame/6):0;
- const lift=(v)=>{let [x,y,z]=v;const tilt=collapse*.17;const xx=x*Math.cos(tilt)+z*Math.sin(tilt);z=Math.max(0,z*Math.cos(tilt)-x*Math.sin(tilt));x=xx;return [x*c+y*s,x*s-y*c,z];};
+ const lift=(v)=>{let [x,y,z]=[v[0]*model.w,v[1]*model.l,v[2]*model.h];const tilt=collapse*.17;const xx=x*Math.cos(tilt)+z*Math.sin(tilt);z=Math.max(0,z*Math.cos(tilt)-x*Math.sin(tilt));x=xx;return [x*c+y*s,x*s-y*c,z];};
  const project=a=>[N/2+a[0]*S,ANCHOR+(a[1]*E-a[2]*E)*S,a[1]*E+a[2]*E];
  function face(points,col){const world=points.map(lift),a=world[0],b=world[1],d=world[2];const normal=norm(cross(sub(b,a),sub(d,a)));const view=[0,E,E];if(dot(normal,view)<0)return;
  const light=norm([-.55,-.38,.75]),tone=.48+.53*Math.max(0,dot(normal,light))+.10*Math.max(0,dot(normal,view));
  const pts=world.map(project),depth=pts.reduce((r,v)=>r+v[2],0)/pts.length;
- faces.push({pts,depth,color:'rgb('+col.map(v=>Math.min(255,Math.round(v*tone+7))).join(',')+')'});}
+ const base=detail?(noise(...points[0])-.5)*8:0;
+ faces.push({pts,depth,color:'rgb('+col.map(v=>Math.max(0,Math.min(255,Math.round(v*tone+7+base)))).join(',')+')'});}
  function ell(center,rx,ry,rz,col,axis=[0,0,1],lat=8,lon=12){
   const z=norm(axis),x=norm(cross(Math.abs(z[2])>.93?[0,1,0]:[0,0,1],z)),y=cross(z,x),p=[];
   for(let j=0;j<=lat;j++){const a=Math.PI*j/lat;let row=[];for(let i=0;i<lon;i++){const b=TAU*i/lon;row.push(add(center,add(add(mul(x,rx*Math.sin(a)*Math.cos(b)),mul(y,ry*Math.sin(a)*Math.sin(b))),mul(z,rz*Math.cos(a)))));}p.push(row);}
@@ -39,7 +46,7 @@ function render(dir,state,frame,white=false,team=null,rig={}){
   for(const f of [[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])face(f.map(i=>vs[i]),col);
  }
  // Fictional vintage light tank, stylized external game-art geometry only.
- const paint=death?[73,73,62]:[91,105,76],metal=[60,68,57],track=[41,44,39],edge=[128,138,108];
+ const paint=death?[73,73,62]:model.paint,metal=[60,68,57],track=[41,44,39],edge=[128,138,108];
  const suspension=moving?.012*Math.sin(phase*2):0;
  function hull(lo,hi,col){
   face([...lo].reverse(),col);face(hi,col);
@@ -71,10 +78,11 @@ function render(dir,state,frame,white=false,team=null,rig={}){
    const p=path(j/40+trackPhase);
    box([x,p[0],p[1]],.34,.055,.038,metal);
   }
-  for(let j=0;j<6;j++){
-   const y=-.94+j*.376;
+  for(let j=0;j<model.wheels;j++){
+   const y=-.94+j*1.88/(model.wheels-1);
    ell([x+side*.085,y,z],.22,.22,.085,metal,[1,0,0],8,16);
    ell([x+side*.171,y,z],.145,.145,.027,paint,[1,0,0],7,16);
+   if(detail){ell([x+side*.196,y,z],.063,.063,.024,metal,[1,0,0],6,12);}
    for(let k=0;k<4;k++){const t=k*TAU/4+(Number.isFinite(travel)?travel*TAU*4:(moving?phase:0));ell([x+side*.19,y+.102*Math.sin(t),z+.102*Math.cos(t)],.017,.017,.014,edge,[1,0,0],5,8);}
   }
   box([x,0,.71],.35,2.32,.08,paint);
@@ -91,18 +99,27 @@ function render(dir,state,frame,white=false,team=null,rig={}){
   box([side*.56,.35,.81],.15,.22,.08,metal);
  }
  box([0,.76,.98],.30,.055,.065,metal);
+ if(detail){
+  // World-space armour chips and hatch seams, deterministic between frames.
+  for(let j=0;j<30;j++){const x=(noise(j,1,3)-.5)*.85,y=-.50+noise(j,2,4)*1.13;
+   const z=.969+suspension,w=.018+noise(j,3,2)*.047;
+   box([x,y,z],w,.009,.006,j%4===0?[117,85,57]:[125,132,108]);}
+  for(const side of [-1,1]){box([side*.48,-.18,.97+suspension],.018,.68,.012,metal);
+   for(let j=0;j<7;j++)ell([side*.46,-.45+j*.165,.986+suspension],.016,.016,.012,edge,[0,0,1],4,8);}
+ }
  ell([0,.04,1.01+suspension],.46,.43,.085,metal,[0,0,1],7,22);
  const turn=Number.isFinite(turretYaw)?turretYaw*Math.PI/180:(moving?.08*Math.sin(phase):fire?.035*Math.sin(frame):.03*Math.sin(phase));
- function turret(p){return [p[0]*Math.cos(turn)+p[1]*Math.sin(turn),-p[0]*Math.sin(turn)+p[1]*Math.cos(turn)+.04,p[2]+suspension];}
+ function turret(p){const x=p[0]*model.tw,y=p[1]*model.tl;return [x*Math.cos(turn)+y*Math.sin(turn),-x*Math.sin(turn)+y*Math.cos(turn)+.04,1.04+(p[2]-1.04)*model.th+suspension];}
  const ring=(w,d,z)=>[[-w,-d*.62,z],[-w*.62,-d,z],[w*.62,-d,z],[w,-d*.62,z],[w,d*.53,z],[w*.55,d,z],[-w*.55,d,z],[-w,d*.53,z]].map(turret);
  hull(ring(.45,.43,1.04),ring(.35,.34,1.43),paint);
  ell(turret([-.14,-.09,1.46]),.15,.15,.06,paint,[0,0,1],7,16);
  ell(turret([.14,-.07,1.46]),.13,.12,.042,paint,[0,0,1],6,16);
  box(turret([-.14,-.09,1.52]),.11,.035,.026,metal);
  const recoil=Number.isFinite(manualRecoil)?manualRecoil*.13:(fire?[0,.025,.10,.13,.05,0][frame]:0);
- const elev=pitch*Math.PI/180,reach=.73-recoil;
+ const elev=pitch*Math.PI/180,reach=.73*model.barrel-recoil;
  const origin=turret([0,.31,1.23]),tip=turret([0,.31+reach*Math.cos(elev),1.23+reach*Math.sin(elev)-collapse*.15]),axis=norm(sub(tip,origin));
  link(origin,tip,.055,.055,metal);
+ if(detail){ell(mix(origin,tip,.18),.075,.075,.052,edge,axis,5,12);ell(mix(origin,tip,.91),.066,.066,.041,metal,axis,5,12);for(let j=0;j<10;j++){const p=turret([-.27+j*.06,-.19,1.435]);ell(p,.012,.012,.012,edge,[0,0,1],4,6);}}
  if(fire&&frame===2){ell(add(tip,mul(axis,.10)),.089,.089,.15,[255,165,51],axis,6,10);ell(add(tip,mul(axis,.18)),.039,.039,.15,[255,239,165],axis,6,10);}
  if(death&&frame>2){ell([-.31,.32,.94],.21,.18,.08,[48,46,39]);box([1.03,-.48,.09],.21,.12,.08,metal);}
  
@@ -110,5 +127,5 @@ function render(dir,state,frame,white=false,team=null,rig={}){
  for(const f of faces){g.beginPath();f.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=f.color;g.strokeStyle=f.color;g.lineWidth=.55;g.fill();g.stroke();}
  return cv;
 }
-root.GeneralTankRig=Object.freeze({counts,dirs,render,sourceSize:N});
+root.GeneralTankRig=Object.freeze({counts,dirs,models,render,sourceSize:N,anchor:ANCHOR/N});
 })(window);
