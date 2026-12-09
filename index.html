@@ -78,7 +78,7 @@ body{display:flex;justify-content:center}
 
 <div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · v8.18</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="v2MenuBtn" type="button" aria-label="Grafik ayarları" aria-controls="v2Panel" aria-expanded="false">Grafik</button><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
 <button id="suTab" style="display:none" aria-label="Süper kullanıcı paneli">SU</button><div id="suPanel" aria-label="Süper kullanıcı"></div>
-<div id="v2Panel" hidden><b class="st">V5.0 / V2 GRAFİK MOTORU</b><p id="v4AutoStatus">Otomatik V4 hazırlanıyor…</p><div class="v2actions"><button type="button" id="v4AutoOn">V5.0 otomatik aç</button><button type="button" id="v4AutoOff">V2 / V1 geri dön</button><button type="button" id="v4CacheReset">V4 yerel kayıtlarını temizle</button></div><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">16 birlikli V2 ZIP paketi veya eski piyade paketi</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" onclick="window.open('assets/asset-studio.html?v=50','_blank','noopener')">Asset Studio V5.0</button><button type="button" id="v2Close">Kapat</button></div><label for="v4Files">V4 geçici birlik testi (Studio ZIP)</label><input type="file" id="v4Files" accept=".zip"><button type="button" id="v4Off" disabled>V4 testi kapat</button><p>V4 testi yalnızca bu oturumda geçerlidir; kayıtlı V2 grafikleri değişmez.</p></div>
+<div id="v2Panel" hidden><b class="st">V5.1 / SPRITE PAKETİ</b><p id="sp3UserStatus" role="status">Yeni sprite paketi: yüklenmedi.</p><label for="sp3UserFile">General sprite paketi (.json)</label><input id="sp3UserFile" type="file" accept=".json,application/json"><button id="sp3UserReset" type="button">Yeni sprite paketini kaldır</button><hr><b class="st">V5.0 / V2 GRAFİK MOTORU</b><p id="v4AutoStatus">Otomatik V4 hazırlanıyor…</p><div class="v2actions"><button type="button" id="v4AutoOn">V5.0 otomatik aç</button><button type="button" id="v4AutoOff">V2 / V1 geri dön</button><button type="button" id="v4CacheReset">V4 yerel kayıtlarını temizle</button></div><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">16 birlikli V2 ZIP paketi veya eski piyade paketi</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" onclick="window.open('assets/asset-studio.html?v=50','_blank','noopener')">Asset Studio V5.0</button><button type="button" id="v2Close">Kapat</button></div><label for="v4Files">V4 geçici birlik testi (Studio ZIP)</label><input type="file" id="v4Files" accept=".zip"><button type="button" id="v4Off" disabled>V4 testi kapat</button><p>V4 testi yalnızca bu oturumda geçerlidir; kayıtlı V2 grafikleri değişmez.</p></div>
 <div id="sndPanel"><b class="st">SES</b><label>Efektler <input type="range" id="sndFx" min="0" max="1" step=".05"></label><label>Müzik <input type="range" id="sndMu" min="0" max="1" step=".05"></label><small class="muted">En sola çekmek kapatır.</small></div>
 
 <div class="pages">
@@ -548,7 +548,27 @@ function installGeneratedRifle(){
   img.src=window.GENERAL_ASSET01_PNG;
  });
 }
-window.__shReady=Promise.all([window.__shReady,sp3Load()]).then(generalInstallAtlas).then(installGeneratedRifle);
+const userSP3Keys=new Set(), userSP3Defaults={}, userSP3Storage='general_user_sp3_v1';
+function userSP3Status(msg){const el=document.getElementById('sp3UserStatus');if(el)el.textContent=msg;}
+async function userSP3Apply(pack){
+ if(!pack||pack.format!=='general-sp3-v1'||!pack.atlases||typeof pack.atlases!=='object')throw Error('Geçersiz sprite paketi');
+ const entries=Object.entries(pack.atlases);
+ if(!entries.length||entries.length>17)throw Error('Paket birim sayısı hatalı');
+ const ready=await Promise.all(entries.map(([key,src])=>new Promise((resolve,reject)=>{
+  if(!Object.prototype.hasOwnProperty.call(SP3,key)||typeof src!=='string'||src.length>600000||!/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(src)){reject(Error('Geçersiz atlas: '+key));return;}
+  const im=new Image();im.onload=()=>{if(im.width!==512||im.height!==640){reject(Error('Atlas boyutu 512×640 olmalı: '+key));return;}resolve([key,[im,sp3Red(im)]]);};im.onerror=()=>reject(Error('Atlas açılamadı: '+key));im.src=src;
+ })));
+ userSP3Clear();for(const [key,images] of ready){userSP3Defaults[key]=SP3I[key];SP3I[key]=images;userSP3Keys.add(key);}
+ userSP3Status('Yeni sprite paketi etkin: '+ready.length+'/17 birim · '+ready.length*20+' kare.');
+}
+function userSP3Clear(){for(const key of userSP3Keys){if(userSP3Defaults[key])SP3I[key]=userSP3Defaults[key];else delete SP3I[key];}userSP3Keys.clear();}
+async function userSP3Init(){
+ const input=document.getElementById('sp3UserFile'),reset=document.getElementById('sp3UserReset');
+ if(input)input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;try{if(file.size>4500000)throw Error('Paket çok büyük');const raw=await file.text();await userSP3Apply(JSON.parse(raw));try{localStorage.setItem(userSP3Storage,raw);}catch(_){userSP3Status('Paket etkin; cihazda kalıcı kayıt yapılamadı.');}}catch(e){userSP3Status('Paket yüklenemedi: '+e.message);}finally{input.value='';}});
+ if(reset)reset.addEventListener('click',()=>{userSP3Clear();try{localStorage.removeItem(userSP3Storage);}catch(_){}userSP3Status('Yeni sprite paketi kaldırıldı.');});
+ try{const raw=localStorage.getItem(userSP3Storage);if(raw)await userSP3Apply(JSON.parse(raw));}catch(e){userSP3Status('Kayıtlı paket açılamadı: '+e.message);}
+}
+window.__shReady=Promise.all([window.__shReady,sp3Load()]).then(generalInstallAtlas).then(installGeneratedRifle).then(userSP3Init);
 </script>
 <script id="motor">
 /* General 1918-1944 · SAVAŞ MOTORU (8.12)
@@ -1056,12 +1076,13 @@ function atgunBarrel(){ctx.save();ctx.strokeStyle='#1d2016';ctx.fillStyle='#5560
 function aaBarrels(){ctx.save();ctx.strokeStyle='#1d2016';ctx.fillStyle='#4f5639';ctx.lineWidth=1.1;for(const o of [0,6]){ctx.save();ctx.translate(6+o,-36);ctx.rotate(-1.15);ctx.beginPath();ctx.rect(0,-1.8,40,3.6);ctx.fill();ctx.stroke();ctx.fillStyle='#262a1c';ctx.fillRect(37,-2.4,5,4.8);ctx.restore();}ctx.fillStyle='#636d48';ctx.beginPath();ctx.arc(9,-34,7,0,7);ctx.fill();ctx.stroke();ctx.restore();}
 function atTube(){ctx.save();ctx.translate(1,-39);ctx.rotate(-.16);ctx.fillStyle='#5d6643';ctx.strokeStyle='#22261a';ctx.lineWidth=1;ctx.beginPath();ctx.rect(-14,-2.3,30,4.6);ctx.fill();ctx.stroke();ctx.fillStyle='#8a9466';ctx.fillRect(-12,-1.6,26,1.1);ctx.fillStyle='#2b2f20';ctx.beginPath();ctx.moveTo(16,-3.2);ctx.lineTo(20,-4);ctx.lineTo(20,4);ctx.lineTo(16,3.2);ctx.fill();ctx.fillRect(-16,-2.8,2.5,5.6);ctx.fillStyle='#4a4d34';ctx.fillRect(1,2.2,2.4,4);ctx.restore();}
 /* 8.17 · üç çeyrek sprite çizimi */
-function sp3(t,team,row,i,tint){const A=SP3I[t];if(!A)return false;let im=A[team]||A[0];im=tint?tintImg(im,tint):tierImg(im,TIER_NOW);const d=SP3D[t],y0=SP3FLY[t]?-d/2:-d*SP3Y+3;ctx.drawImage(im,i*SP3C,row*SP3C,SP3C,SP3C,-d/2,y0,d,d);return true;}
+function sp3(t,team,row,i,tint,flip=false){const A=SP3I[t];if(!A)return false;let im=A[team]||A[0];im=tint?tintImg(im,tint):tierImg(im,TIER_NOW);const d=SP3D[t],y0=SP3FLY[t]?-d/2:-d*SP3Y+3;ctx.save();if(userSP3Keys.has(t)&&flip)ctx.scale(-1,1);ctx.drawImage(im,i*SP3C,row*SP3C,SP3C,SP3C,-d/2,y0,d,d);ctx.restore();return true;}
 function frame3(u,T,live){const t=u.type;if(!live)return[1,0];const q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types[t].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));let up=null;
 if(u.aimX!=null&&ft<rate+.6){const a=p(u.aimX,u.aimY??u.y);up=a.y<q.y-2?true:a.y>q.y+2?false:null;}
 if(up==null){if(u._ly3!=null&&Math.abs(q.y-u._ly3)>.05)u._up3=q.y<u._ly3;up=u._up3??(u.team===0);}u._ly3=q.y;
-if(ft<dur)return[up?2:3,Math.min(3,Math.floor(ft/dur*4))];if(!u.mv&&ft<rate+.6)return[up?2:3,0];
-return[up?0:1,u.mv?Math.floor(T*(FPS3[t]||8)+u.ph*3)%4:0];}
+let right=u._right3??(p(BASE[u.team?0:1],7).x>q.x);if(u.aimX!=null&&ft<rate+.6){const a=p(u.aimX,u.aimY??u.y);if(Math.abs(a.x-q.x)>2)right=a.x>q.x;}else if(u.mv&&u._lx3!=null&&Math.abs(q.x-u._lx3)>.05)right=q.x>u._lx3;u._right3=right;u._lx3=q.x;
+if(ft<dur)return[up?2:3,Math.max(0,Math.min(3,Math.floor(ft/dur*4))),right];if(!u.mv&&ft<rate+.6)return[up?2:3,0,right];
+return[up?0:1,u.mv?Math.floor(T*(FPS3[t]||8)+u.ph*3)%4:0,right];}
 function directionalFlyer(u){
  const a=directionalAsset(u.type),q=p(u.x,u.y),T=B.time,goal=p(BASE[u.team?0:1],7);
  const ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
@@ -1077,8 +1098,8 @@ function directionalFlyer(u){
  const by=q.y-FLY_Z*k+bob-(z?62:35);ctx.fillStyle='#111';ctx.fillRect(q.x-15,by,30,5);ctx.fillStyle=u.team?'#cf5b4b':'#6aa7cc';ctx.fillRect(q.x-15,by,30*Math.max(0,u.hp/u.max),5);
 }
 function flyer3(u){const q=p(u.x,u.y),T=B.time,z=u.type==='zeppelin',bob=Math.sin(T*(z?1.4:3)+u.ph)*(z?2:3),bt=T-(u.born??-9),k=bt<.4?.5+.5*bt/.4:1;
-ell(q.x,q.y+2,(z?22:20)*k,(z?12:6)*k,'#1f1d1455');ctx.save();ctx.translate(q.x,q.y-FLY_Z*k+bob);ctx.scale(US*k,US*k);const f3=frame3(u,T,true);sp3(u.type,u.team,f3[0],f3[1]);
-const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);sp3(u.type,u.team,f3[0],f3[1],'w');ctx.globalAlpha=1;}ctx.restore();
+ell(q.x,q.y+2,(z?22:20)*k,(z?12:6)*k,'#1f1d1455');ctx.save();ctx.translate(q.x,q.y-FLY_Z*k+bob);ctx.scale(US*k,US*k);const f3=frame3(u,T,true);sp3(u.type,u.team,f3[0],f3[1],null,f3[2]);
+const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);sp3(u.type,u.team,f3[0],f3[1],'w',f3[2]);ctx.globalAlpha=1;}ctx.restore();
 const by=q.y-FLY_Z*k+bob-SP3H[u.type]*US/2-9;ctx.fillStyle='#111';ctx.fillRect(q.x-15,by,30,5);ctx.fillStyle=u.team?'#cf5b4b':'#6aa7cc';ctx.fillRect(q.x-15,by,30*Math.max(0,u.hp/u.max),5);}
 function directionalBomber(pl,x,y){
  const a=directionalAsset('bomber'),dir=a.direction(pl.ex-pl.sx,pl.ey-pl.sy,pl.team?4:0),dt=pl.t-pl.dur;
@@ -1087,13 +1108,13 @@ function directionalBomber(pl,x,y){
  ctx.save();ctx.translate(x,y);a.draw(ctx,dir,state,frame,154,pl.team);ctx.restore();
 }
 function plane3(pl,x,y){const up=pl.ey<pl.sy,dt=pl.t-pl.dur,T=B.time;let row=up?0:1,fi=Math.floor(T*10)%4;if(pl.dropped&&dt>=0&&dt<.5){row=up?2:3;fi=Math.min(3,Math.floor(dt/.5*4));}
-ctx.save();ctx.translate(x,y);sp3('bomber',pl.team,row,fi);ctx.restore();}
+ctx.save();ctx.translate(x,y);sp3('bomber',pl.team,row,fi,null,pl.ex>pl.sx);ctx.restore();}
 function hq3(team,hr){const T=B.time!=null?B.time:performance.now()/1000,fired=hr>0&&B.bcool&&B.bcool[team]>BASE_RATE-.4;let row=0,fi=Math.floor(T*5)%4;
 if(fired){row=team?3:2;fi=Math.min(3,Math.floor((BASE_RATE-B.bcool[team])/.4*4));}else if(hr<=0){row=4;fi=3;}else if(hr<=.33){row=4;fi=2;}
 ctx.save();if(team)ctx.scale(-1,1);sp3('hq',team,row,fi);if(B.bhit&&B.time-B.bhit[team]<.1){ctx.globalAlpha=.55;sp3('hq',team,row,fi,'w');ctx.globalAlpha=1;}ctx.restore();return -SP3H.hq-6;}
 /* Asset 01 display-only state: direction follows projected movement or aim. */
 const A01last=new Map(), A01dead=new WeakMap();
-function directionalAsset(t){const legacy=t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:t==='gun'?window.GeneralAsset06:t==='mortar'?window.GeneralAsset07:t==='atgun'?window.GeneralAsset08:t==='aa'?window.GeneralAsset09:t==='acar'?window.GeneralAsset10:t==='ltank'?window.GeneralAsset11:t==='mtank'?window.GeneralAsset12:t==='heavy'?window.GeneralAsset13:t==='fighter'?window.GeneralAsset14:t==='bomber'?window.GeneralAsset15:t==='zeppelin'?window.GeneralAsset16:null;return window.GeneralGraphicsV2?window.GeneralGraphicsV2.adapt(t,legacy):legacy;}
+function directionalAsset(t){if(userSP3Keys.has(t))return null;const legacy=t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:t==='gun'?window.GeneralAsset06:t==='mortar'?window.GeneralAsset07:t==='atgun'?window.GeneralAsset08:t==='aa'?window.GeneralAsset09:t==='acar'?window.GeneralAsset10:t==='ltank'?window.GeneralAsset11:t==='mtank'?window.GeneralAsset12:t==='heavy'?window.GeneralAsset13:t==='fighter'?window.GeneralAsset14:t==='bomber'?window.GeneralAsset15:t==='zeppelin'?window.GeneralAsset16:null;return window.GeneralGraphicsV2?window.GeneralGraphicsV2.adapt(t,legacy):legacy;}
 function a01Live(u,T,live){
  const a=directionalAsset(u.type),q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
  const goal=p(BASE[u.team?0:1],7);
@@ -1126,7 +1147,7 @@ const bt=T-(u.born??-9);if(bt<.22){const k=.55+.45*bt/.22;sx*=k;sy*=k;}}
 const fc=live?faceOf(u,T):(u.team?-1:1),fl=fc<0;ctx.translate(ox*fc,oy);ctx.rotate(rot*fc);ctx.scale(US*sx*(tp==='heavy'?1.2:1),US*sy*(tp==='heavy'?1.2:1));
 const fr=live&&!SP3I[tp]?frameFor(u,T):null,TT=fr&&TUR[tp]&&TUR[tp][fr[0]];ctx.save();
 if(directionalAsset(tp)){a01Live(u,T,live);}
-else if(SP3I[tp]){const f3=frame3(u,T,live);sp3(tp,u.team,f3[0],f3[1]);if(live){const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);sp3(tp,u.team,f3[0],f3[1],'w');ctx.globalAlpha=1;}}}
+else if(SP3I[tp]){const f3=frame3(u,T,live);sp3(tp,u.team,f3[0],f3[1],null,f3[2]);if(live){const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);sp3(tp,u.team,f3[0],f3[1],'w',f3[2]);ctx.globalAlpha=1;}}}
 else if(TT){const hf=hullOf(u),el=elevOf(u,T);drawTank(tp,u.team,fr[0],fr[1],hf,fc,el,TT);const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);drawTank(tp,u.team,fr[0],fr[1],hf,fc,el,TT,'w');ctx.globalAlpha=1;}}
 else{if(fl)ctx.scale(-1,1);if(fr)drawFrame(tp,u.team,fr[0],fr[1]);else body(tp,u.team);overlay(tp);
 if(live){const ht=T-(u.hitT??-9);if(ht<.1){ctx.globalAlpha=.7*(1-ht/.1);if(fr)drawFrame(tp,u.team,fr[0],fr[1],'w');else body(tp,u.team,'w');ctx.globalAlpha=1;}}}
