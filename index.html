@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.7</title>
+<title>GENERAL — V7.8</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -886,12 +886,25 @@ function aiThreat(){
  const units=lanes[lane],front=units.reduce((a,u)=>!a||u.x>a.x?u:a,null);
  return {lane,units,front,urgent:!!front&&BASE[1]-front.x<3};
 }
+/* V7.8: save for a specialist only when the threat is far enough away. */
+function aiPickCounter(choices,viable,energy,safeSeconds,recharge){
+ const ranked=[...new Set([...choices.filter(k=>viable.includes(k)),...viable])];
+ if(!ranked.length)return null;
+ const best=ranked[0],affordable=ranked.find(k=>types[k].cost<=energy);
+ if(types[best].cost<=energy)return best;
+ const wait=(types[best].cost-energy)/Math.max(.001,recharge);
+ if(wait<=safeSeconds&&wait<=5)return null;
+ return affordable||null;
+}
 function aiCounter(th){
  const us=th.units,air=us.filter(u=>u.fly),armor=us.filter(u=>types[u.type].armor);
  const airFirst=th.front.fly||(air.length>0&&air.length>=us.length/2);
  const armorFirst=types[th.front.type].armor||(armor.length>0&&armor.length>=us.length/2);
  const choices=airFirst?['aa','fighter','mg','acar','rifle']:armorFirst?['at','atgun','gun','mtank','bomber','ltank']:us.some(u=>['gun','mortar','atgun'].includes(u.type))?['cav','acar','fighter','storm','mg','rifle']:['mg','storm','mortar','acar','cav','rifle','gun'];
- return choices.find(k=>B.L.pool[k]>0&&types[k].cost<=B.en[1])||null;
+ const viable=Object.keys(B.L.pool).filter(k=>types[k]&&B.L.pool[k]>0&&TG(k)!=='b'&&(!airFirst||TG(k)==='ga'));
+ const remaining=Math.max(0,BASE[1]-th.front.x-3);
+ const safeSeconds=th.urgent?0:remaining/Math.max(.15,types[th.front.type].spd*SPD_MUL);
+ return aiPickCounter(choices,viable,B.en[1],safeSeconds,rate(1));
 }
 function aiSupport(k){
  if(!['heavy','ltank','mtank','acar','zeppelin'].includes(k))return null;
@@ -912,7 +925,6 @@ function aiTick(dt){
  if(th.front){
    const k=aiCounter(th);if(k){deploy(k,1,th.lane);return;}
    const viable=Object.keys(L.pool).filter(k=>types[k]&&L.pool[k]>0&&TG(k)!=='b'&&(!th.front.fly||TG(k)==='ga'));
-   if(th.urgent){const fallback=viable.filter(k=>types[k].cost<=B.en[1]).sort((a,b)=>types[b].cost-types[a].cost)[0];if(fallback){deploy(fallback,1,th.lane);return;}}
    if(viable.length)return;
  }
  if(B.aiWave){const w=B.aiWave;if(B.en[1]>=types[w.k].cost){deploy(w.k,1,w.lane);B.aiWave=null;}return;}
