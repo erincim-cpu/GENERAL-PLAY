@@ -83,58 +83,18 @@ body{display:flex;justify-content:center}
 
 <div class="pages">
 
-<section class="page active" data-page="home"><style>
-#g [data-page=home].active{padding:8px;gap:6px;overflow:hidden}
-#g .hqhero{flex:1 1 100px;min-height:52px;max-height:200px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #a18a53;border-radius:7px;background:radial-gradient(ellipse at 70% 0%,#776345,#27291f 65%);box-shadow:inset 0 0 20px #000a}
-#g .hqhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:sepia(.25) brightness(.77)}
-#g .hqhero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#12150fe0,#12150f18 80%),linear-gradient(0deg,#12150fc9,transparent 65%);z-index:-1}
-#g .hqhero .hqbrand{position:absolute;left:12px;bottom:9px;color:#f5dc9b;font-size:clamp(23px,7vw,36px);text-shadow:0 2px 4px #000;line-height:1}
-#g .hqhero small{display:block;font:700 10px system-ui;letter-spacing:1.2px;margin-top:5px;color:#e7dcc0}
-#g .hqcaption{font-size:10px;color:#dfc992;text-align:center;letter-spacing:1px;font-weight:800}
-#g .hqeras{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:none}
-#g .hqeras button{font-size:11px;padding:6px 2px;border-radius:5px;background:linear-gradient(#393b33,#24261f);line-height:1.1;color:#d0c5aa}
-#g .hqeras button{position:relative;isolation:isolate;overflow:hidden;min-height:52px}
-#g .hqeras button:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(0deg,#14150fe8,#14150f25),var(--hqart,none);background-size:cover;background-position:center}
-#g .hqeras button:disabled{opacity:.72}
-#g .hqeras button.on{box-shadow:inset 0 0 0 1px #ddbc75,0 0 9px #b68a4d66}
-#g .hqhero{max-height:230px}
-#g .hqhero img{filter:brightness(.91)}
-#g .hqact button:before{background-image:linear-gradient(90deg,#14170fd9,#14170f30),var(--hqart,none);background-position:center right}
-#g .hqfile{background:linear-gradient(110deg,#413b29,#28291f);border-color:#9c8450}
-#g .hqeras button small{display:block;font-size:9px;font-weight:500;margin-top:4px}
-#g .hqeras .on{background:linear-gradient(#78613a,#423b24);border-color:#efcf82;box-shadow:inset 0 0 0 1px #ab8542;color:#fff0c3}
-#g .hqact{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#g .hqact button{position:relative;isolation:isolate;overflow:hidden;min-height:46px;text-align:left;padding:8px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff12,0 2px 4px #0008}
-#g .hqact button:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,#14170fed,#14170f77),var(--hqart,none);background-size:cover;background-position:center}
-#g .hqact #continue{grid-column:1/-1;color:#ffe3a2;font-size:clamp(12px,4vw,17px);min-height:40px}
-#g .hqact #hqAI{border-color:#8b9c72;background:#37472e}
-#g .hqact #hqPVP{border-color:#a77a60;background:#623a2d}
-#g .hqact b{display:block;font-size:15px;color:#f3d9a0}
-#g .hqact small{display:block;font-size:10px;font-weight:500;color:#e1d8c0;margin-top:2px}
-#g .hqfile{padding:6px 8px;border-radius:6px;flex:none;overflow:hidden}
-#g .hqfile #campInfo{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#g .hqfile .bar{height:5px;margin-top:4px}
-#g .hqdeck{display:none!important}
-#g .hqstats .stat{padding:5px;font-size:9px}
-#g .hqstats .stat b{font-size:12px}
+<style>
 #g .bottom{gap:3px;padding:4px;background:linear-gradient(#33352b,#171914)}
 #g .bottom button{border:1px solid #706247;border-radius:5px;background:linear-gradient(#383b32,#25271e)}
 #g .bottom button.active{background:linear-gradient(#79633b,#46391e);border-color:#e9c77b;color:#ffe7ad}
-@media(max-height:620px){#g .hqhero{min-height:42px}#g .hqstats{display:none}#g .hqact button{min-height:38px;padding:5px 7px}#g .hqact #continue{min-height:34px}#g [data-page=home].active{gap:4px;padding:5px}}
 </style>
-<div class="hqhero"><img id="hqScene" alt=""><div class="hqbrand st">GENERAL<small>1918–1944 · KARARGÂH · <span id="eraName">1918</span></small></div></div>
-<div class="hqcaption">SAVAŞ DÖNEMİ</div>
-<div class="hqeras"><button id="hq1800" disabled>1800–1914<small>Yakında</small></button><button class="on" aria-current="true" id="hqEra">1918–1944<small>Aktif dönem</small></button><button id="hq1945" disabled>1945–1991<small>Yakında</small></button></div>
-<div class="hqact"><button class="brass st" id="continue">SEFERE DEVAM</button><button id="hqAI"><b class="st">AI SAVAŞI</b><small>Bilgisayara karşı</small></button><button id="hqPVP"><b class="st">PvP SAVAŞI</b><small>Aynı cihazda 2 oyuncu</small></button></div>
-<div class="tile hqfile"><div class="row"><div style="min-width:0;flex:1"><b class="st" style="font-size:11px;color:#e3c47e">OPERASYON DOSYASI</b><div class="muted" id="campInfo"></div></div><b class="stars" id="starHome"></b></div><div class="bar"><i id="campBar"></i></div></div>
-<div class="hqdeck" id="homeDeck"></div><div class="hqquick"><button data-go="modes">Savaş modları</button><button data-go="quests" id="hqOrders">Emirler</button></div>
-<div class="stats hqstats"><button class="stat" id="daily">Günlük erzak<b id="dailyTxt">Hazır</b></button><div class="stat">Ordu gücü<b id="homePower">0</b></div><div class="stat">Zafer<b id="homeWins">0</b></div></div>
-</section>
 
-<section class="page" data-page="modes">
+<section class="page active" data-page="modes">
 <style>
 #g .mcard{position:relative;flex:1 1 0;min-height:130px;padding:0;border-radius:14px;overflow:hidden;text-align:left;border:2px solid #c9a35c;background:#2a291e;display:block;box-shadow:0 8px 20px #0008,inset 0 0 0 1px #0006;transition:transform .12s}
 #g .mcard:active{transform:scale(.98)}
+#g .modequick{display:flex;gap:5px;align-items:center}#g .modequick button{font-size:10px;padding:5px 7px;white-space:nowrap}
+@media(max-height:620px){#g [data-page=modes].active{gap:5px;padding:6px}#g .mcard{min-height:0}#g .mcard .in{padding:6px 9px;gap:3px}#g .mcard .ttl{font-size:clamp(16px,4vh,28px)}#g .mcard .sub{font-size:10px}#g .mcard .go{padding:3px 7px;font-size:10px;top:5px;right:5px}#g .dstrip{padding:4px 7px}}
 #g .mcard img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 #g .mcard .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 25%,#0b0a07b8 62%,#0b0a07f2 100%)}
 #g .mcard .in{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 13px;display:flex;flex-direction:column;gap:6px}
@@ -153,7 +113,7 @@ body{display:flex;justify-content:center}
 #g .dstrip img,#g .dstrip i{width:100%;border-radius:5px;border:1px solid #6a5c3a;display:block;aspect-ratio:3/2}
 #g .dstrip i{border-style:dashed}
 </style>
-<h3 class="st">SAVAŞ</h3>
+<div class="row"><h3 class="st">SAVAŞ</h3><div class="modequick"><button id="daily">Erzak · <span id="dailyTxt">Hazır</span></button><button data-go="quests" id="hqOrders">Emirler</button></div></div>
 <button class="mcard" data-go="camp" id="mCamp"><img class="bg" id="mCampImg" alt=""><span class="shade"></span><span class="go st">DEVAM ›</span><span class="in"><b class="ttl st">SEFER</b><span class="sub" id="mCampSub"></span><span class="bar"><i id="mCampBar"></i></span><span class="eras" id="mEras"></span></span></button>
 <button class="mcard pvp" id="pvp"><img class="bg" id="mPvpImg" alt=""><span class="shade"></span><b class="vs st">VS</b><span class="go st">2 OYUNCU</span><span class="in"><b class="ttl st">YEREL PvP</b><span class="sub">Telefonu masaya koy: mavi alttan, kızıl üstten oynar. Seviye 1 kartlar, ödül yok.</span></span></button>
 <button class="tile dstrip" data-go="cards"><span><b>Desten</b><span class="muted" id="deckInfo" style="display:block"></span></span><span class="pics" id="mDeck"></span><b class="st" style="color:#e3c47e;font-size:12px">DÜZENLE ›</b></button>
@@ -412,7 +372,7 @@ body{display:flex;justify-content:center}
 </section>
 </div>
 
-<div class="bottom"><button class="active" data-tab="home"><b>⌂</b>Ana</button><button data-tab="cards"><b>⛨</b>Ordu</button><button data-tab="upgrade"><b>⇈</b>Güçlendir</button><button data-tab="shop"><b>▣</b>Mağaza</button><button data-tab="league"><b>★</b>Lig</button></div>
+<div class="bottom"><button class="active" data-tab="modes"><b>⌂</b>Ana</button><button data-tab="cards"><b>⛨</b>Ordu</button><button data-tab="upgrade"><b>⇈</b>Güçlendir</button><button data-tab="shop"><b>▣</b>Mağaza</button><button data-tab="league"><b>★</b>Lig</button></div>
 <div class="toast" id="toast" role="status"></div>
 </div>
 
@@ -607,12 +567,6 @@ async function hqValidate(ui){
 }
 function hqApply(images){
  window.__generalHQ=images;const shop=document.getElementById('h65ShopArt');if(shop&&(images?.hero||window.__hqFallback?.hero))shop.src=images?.hero||window.__hqFallback.hero;
- const scene=document.getElementById('hqScene');
- if(scene&& (images?.hero||window.__hqFallback?.hero))scene.src=images?.hero||window.__hqFallback.hero;
- for(const [id,k] of [['hq1800','era1800'],['hqEra','era1918'],['hq1945','era1945'],['continue','campaign'],['hqAI','ai'],['hqPVP','pvp']]){
-  const el=document.getElementById(id),src=images?.[k]||window.__hqFallback?.[k];
-  if(el){if(src)el.style.setProperty('--hqart','url("'+src+'")');else el.style.removeProperty('--hqart');}
- }
  for(const [id,k] of [['mCampImg','campaign'],['mPvpImg','pvp']]){const el=document.getElementById(id),src=images?.[k]||window.__hqFallback?.[k];if(el&&src)el.src=src;}
 }
 async function userSP3Apply(pack){
@@ -1045,23 +999,17 @@ const h=`<b class="qh">GÜNLÜK EMİRLER <span class="muted">· yenilenmeye ${le
 if(el._h!==h){el._h=h;el.innerHTML=h;el.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.claim.split(':');claim(a,c);});}
 return its.filter(x=>x.ok).length;}
 function toast(s){if(B&&B.sim)return;const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200);}
-function page(n){AU.music(n==='battle'?'battle':'menu');if(n!=='camp')$('brief').classList.remove('show');pages.forEach(x=>x.classList.toggle('active',x.dataset.page===n));root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===n||((n==='camp'||n==='modes')&&b.dataset.tab==='home')));root.classList.toggle('inbattle',n==='battle');if(n==='modes')deckInfo();if(n==='quests')refresh();if(n==='camp')makeLevels();if(n==='cards'||n==='upgrade'||n==='league')h65Render();}
+function page(n){AU.music(n==='battle'?'battle':'menu');if(n!=='camp')$('brief').classList.remove('show');pages.forEach(x=>x.classList.toggle('active',x.dataset.page===n));root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===n||(n==='camp'&&b.dataset.tab==='modes')));root.classList.toggle('inbattle',n==='battle');if(n==='modes')deckInfo();if(n==='quests')refresh();if(n==='camp')makeLevels();if(n==='cards'||n==='upgrade'||n==='league')h65Render();}
 root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>page(b.dataset.tab));
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.dataset.k&&!b.classList.contains('terr'))AU.ui('click');});
 root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>page(b.dataset.go));
 
 let goldWas=null;function refresh(){if(goldWas!==null&&S.gold!==goldWas&&!(B&&B.running))AU.ui(S.gold<goldWas?'spend':'gain');goldWas=S.gold;
-const ts=totalStars(),done=S.cleared>=LEVELS.length;
+const ts=totalStars();
 $('gold').textContent=S.gold;$('gems').textContent=S.gems;$('starsTop').textContent=ts;$('cardGold').textContent=S.gold;
-$('homePower').textContent=S.deck.reduce((a,k)=>a+Math.round((types[k].hp+types[k].dmg*4)*mul(S.levels[k])),0);
-$('homeWins').textContent=S.wins;$('eraName').textContent=ERAS[curEra()].name;
-$('campInfo').textContent=done?'Sefer tamamlandı! Yıldızları toplamak için bölümleri tekrar oyna.':`Bölüm ${S.cleared+1}/${LEVELS.length} · ${LEVELS[S.cleared].ch+1}. cephe · ${LEVELS[S.cleared].n} · ${LEVELS[S.cleared].date}`;
-$('starHome').textContent='⭐ '+ts+'/'+LEVELS.length*3;$('campBar').style.width=(S.cleared/LEVELS.length*100)+'%';
-$('continue').textContent=done?'SEFER HARİTASI':'SEFERE DEVAM · BÖLÜM '+(S.cleared+1);
 {const nq=makeQuests(),qb=$('hqOrders');qb.innerHTML='Emirler'+(nq?' <span style="color:#e3c47e">●'+nq+'</span>':'');}
 $('dailyTxt').textContent=S.daily===today()?'✓ Alındı':'Hazır';
 $('boostTxt').textContent=S.boost;makeShopTech();const ns=forSale().length;root.querySelector('[data-tab="shop"]').innerHTML='<b>📦</b>Mağaza'+(ns?' <span style="color:#e3c47e">●'+ns+'</span>':'');$('deckCount').textContent=S.deck.length+'/'+DECK;
-$('homeDeck').innerHTML=S.deck.map(k=>`<div style="text-align:center;font-size:9px;color:#d8c99c"><img src="${pimg(0,k,'_s',tierOf(S.levels[k]||1))}" alt="" style="width:100%;border-radius:6px;display:block;border:1px solid #6a5c3a">${types[k].name} · Sv ${S.levels[k]}</div>`).join('')+Array.from({length:DECK-S.deck.length},()=>`<div style="border:1px dashed #6a5c3a;border-radius:6px;aspect-ratio:3/2;display:grid;place-items:center;font-size:9px;color:#8a8066">BOŞ</div>`).join('')+`<div style="text-align:center;font-size:9px;color:#cfe5b4"><img src="${TPORT[S.tcard]}" alt="" style="width:100%;border-radius:6px;display:block;border:1px solid #8fb27a;aspect-ratio:3/2;object-fit:cover">${TERR[S.tcard].name} · ×${TUSES}</div>`;
 }
 
 /* ================= ÇİZİM ================= */
@@ -1428,7 +1376,7 @@ function finishUI(winner,reason){
 AU.end(B.mode==='pvp'||winner===0);let title,txt,stars=0;
 const box=$('resStars');box.innerHTML='';
 if(B.mode==='pvp'){ev('pvp');title=winner===0?'MAVİ CEPHE KAZANDI':'KIZIL CEPHE KAZANDI';txt='Süre '+fmt(B.time)+'. Yerel maçlar ödül vermez.';
-$('resMain').textContent='TEKRAR';$('resMain').onclick=()=>begin('pvp');$('resAlt').textContent='KARARGÂH';$('resAlt').onclick=()=>exitBattle('home');}
+$('resMain').textContent='TEKRAR';$('resMain').onclick=()=>begin('pvp');$('resAlt').textContent='ANA SAYFA';$('resAlt').onclick=()=>exitBattle('modes');}
 else{const i=curLvl,L=LEVELS[i];
 if(winner===0){const r=Math.max(0,B.hp[0])/B.max[0];stars=1+(r>=.5?1:0)+(r>=.8?1:0);
 const first=i>=S.cleared,old=S.stars[i]||0,newS=Math.max(0,stars-old),g=first?reward(i):replayReward(i);
@@ -1492,7 +1440,7 @@ $('row1').style.display=pvp?'flex':'none';battlePage.classList.toggle('pvpm',pvp
 $('battleStatus').textContent=pvp?'Mavi alttaki, kızıl üstteki kartları kullanır.':`${L.n} · ${MAPS[L.map].name} ${Math.round((BASE[1]-BASE[0])*M_PER)} m · Rakip seviye ${L.lv} · Kademe ${TIER_RN[tierOf(L.lv)]}`;
 SEL=[null,null];hideArw(0);hideArw(1);B.btns=[makeRow(0),makeRow(1)];hintUI();requestAnimationFrame(fit);$('result').classList.remove('show');$('pause').textContent='Ⅱ';last=0;page('battle');refresh();
 }
-function exitBattle(to){if(B)B.running=false;$('result').classList.remove('show');page(to||'home');}
+function exitBattle(to){if(B)B.running=false;$('result').classList.remove('show');page(to||'modes');}
 function frame(t){const dt=(last?Math.min(.25,(t-last)/1000):0)*(SU.on?SU.sp:1);last=t;if(battlePage.classList.contains('active')&&B){if(SU.on&&B.running&&!B.ended){if(SU.en){B.en[0]=ECAP;if(B.mode==='pvp')B.en[1]=ECAP;}if(SU.ai&&B.mode==='camp')B.aiT=9;}if(B.running&&!B.ended){B.acc+=dt;while(B.acc>=STEP&&B.running&&!B.ended){update(STEP);B.acc-=STEP;}}draw();battleUI();}requestAnimationFrame(frame);}
 
 /* sefer haritası ve brifing */
@@ -1525,11 +1473,7 @@ $('brief').classList.add('show');$('brief').querySelector('.bbody').scrollTop=0;
 ['eco0','eco1'].forEach((id,t)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();cmd(t,'e');}));
 $('bGo').onclick=()=>{$('brief').classList.remove('show');begin('camp',curLvl);};
 $('bClose').onclick=()=>$('brief').classList.remove('show');
-$('continue').onclick=()=>{page('camp');if(S.cleared<LEVELS.length)openBrief(S.cleared);};
 $('pvp').onclick=()=>begin('pvp');
-$('hqPVP').onclick=()=>begin('pvp');
-$('hqAI').onclick=()=>{page('camp');openBrief(Math.min(S.cleared,LEVELS.length-1));};
-$('hqEra').onclick=()=>toast('1918–1944 · Sefer ilerledikçe yeni birlikler açılır.');
 
 /* 8.12 · kart özellikleri: çubuklar türün kendi değerinden (seviyeden bağımsız) en güçlü karta göre; sayılar seviyeli */
 const DPS=k=>types[k].rate?types[k].dmg/types[k].rate:types[k].dmg,KMAX={hp:Math.max(...ORDER.map(k=>types[k].hp)),dps:Math.max(...ORDER.map(DPS)),range:Math.max(...ORDER.map(k=>types[k].range)),spd:Math.max(...ORDER.map(k=>types[k].spd))};
@@ -1599,7 +1543,7 @@ $('sndBtn').onclick=e=>{e.stopPropagation();$('sndPanel').classList.toggle('show
 $('sndFx').oninput=e=>{AU.set('fx',+e.target.value);sndIcon();};$('sndFx').onchange=()=>AU.ui('click');$('sndMu').oninput=e=>{AU.set('mu',+e.target.value);sndIcon();};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#sndPanel,#sndBtn'))$('sndPanel').classList.remove('show');});
 $('pause').onclick=()=>{if(!B||B.ended)return;B.running=!B.running;$('pause').textContent=B.running?'Ⅱ':'▶';$('battleStatus').textContent=B.running?'Savaş sürüyor.':'Duraklatıldı.';};
-$('retreat').onclick=()=>{if(!B||B.ended){exitBattle(mode==='pvp'?'home':'camp');return;}if(B.mode==='pvp'){exitBattle('home');return;}if(Date.now()-retreatArm<2500)finish(1,'retreat');else{retreatArm=Date.now();toast('Tekrar dokun: bölümden çekil');}};
+$('retreat').onclick=()=>{if(!B||B.ended){exitBattle(mode==='pvp'?'modes':'camp');return;}if(B.mode==='pvp'){exitBattle('modes');return;}if(Date.now()-retreatArm<2500)finish(1,'retreat');else{retreatArm=Date.now();toast('Tekrar dokun: bölümden çekil');}};
 $('daily').onclick=()=>{if(S.daily===today()){toast('Bugünün erzakını aldın. Yarın gel!');return;}S.daily=today();S.gold+=100;S.gems+=5;save();refresh();toast('Günlük erzak: +100 🪙 +5 🎖️');};
 root.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{const k=b.dataset.shop;
 if(k==='gold'){if(S.gems>=50){S.gems-=50;S.gold+=500;toast('+500 altın');}else toast('Madalyan yetersiz.');}
@@ -1648,7 +1592,7 @@ save();makeCards();refresh();suUI();});}
 if(SU.on){$('suTab').style.display='';$('suTab').onclick=e=>{e.stopPropagation();suUI();$('suPanel').classList.toggle('show');};}
 /* 8.14 · yeni kartların görünüm/ses tabloları kendi değerleri gelene kadar benzer karttan */
 for(const [n,b] of [['storm','rifle'],['mortar','rifle'],['atgun','gun'],['aa','mg'],['fighter','mg'],['zeppelin','gun'],['heavy','mtank']])for(const T of [RECOIL,FPS,BAR])if(T[n]===undefined)T[n]=T[b];
-load();suInit();makeCards();refresh();h65Render();requestAnimationFrame(frame);
+load();suInit();makeCards();refresh();deckInfo();h65Render();requestAnimationFrame(frame);
 window.__gen={get B(){return B},get S(){return S},get SEL(){return SEL},w2c(x,y){const r=c.getBoundingClientRect(),q=p(x,y),sx=q.x,sy=q.y;return{x:r.left+(sx-VIEW.x0)*VIEW.s*r.width/c.width,y:r.top+(sy-VIEW.y0)*VIEW.s*r.height/c.height};},stateHash,replay,verify(){const live=stateHash(B),r=replay(B.init,B.log,B.tick);return {live,replay:r.hash,match:live===r.hash,tick:B.tick,cmds:B.log.length,seed:B.seed};}};
 
 });
