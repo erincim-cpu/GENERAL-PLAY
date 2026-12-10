@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V8.0</title>
+<title>GENERAL — V8.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -361,7 +361,7 @@ body{display:flex;justify-content:center}
 <b style="font-size:12px;color:#e3c47e">İKMAL</b>
 <div class="tile row"><div>500 Altın<div class="muted">Yükseltmeler için kaynak</div></div><button data-shop="gold">50 🎖️</button></div>
 <div class="tile row"><div>İkmal sandığı<div class="muted">50–150 altın + açık bir karta 1 seviye</div></div><button data-shop="chest">300 🪙</button></div>
-<div class="tile row"><div>Yakıt ikmali<div class="muted">Sonraki sefer savaşında +2 başlangıç enerjisi · Stok <b id="boostTxt">0</b>/3</div></div><button data-shop="energy">200 🪙</button></div>
+<div class="tile row"><div>Yakıt ikmali<div class="muted">Sonraki seferde iki orduya +2 başlangıç enerjisi · Stok <b id="boostTxt">0</b>/3</div></div><button data-shop="energy">200 🪙</button></div>
 <div class="muted">Oyun içi deneme kaynaklarıyla çalışır. Gerçek ödeme içermez.</div>
 </section>
 
@@ -690,7 +690,7 @@ let VS=38;/* 8.9.2: dikey ölçek; arayüz alanın oranına göre ayarlar (yaln�
 const P_VERT=(x,y,z=0)=>({x:558+(y-7)*52+(x-10)*16,y:345-(x-10)*VS-z});/* 8.9.1 arena: tepeden, dümdüz dikey (yollar dik, nehir yatay) */
 let p=P_VERT;
 const big=t=>t==='heavy'||t==='gun'||t==='atgun'||t==='aa'||t==='acar'||t==='ltank'||t==='mtank';
-const lvFor=(team,k)=>B.mode==='pvp'?1:team?B.L.lv:B.lv0[k];
+const lvFor=(team,k)=>B.mode==='pvp'?1:(B.lv0[k]||1);
 function fx(k,x,y,max,r=20){if(B.sim)return;if(B.fx.length>=260&&['dust','puff','splash','flash'].includes(k))return;B.fx.push({k,x,y,t:0,max,r});}
 function spawn(team,type,x,lane){
 if(types[type].air){H.sound('plane',team);launchPlane(team);return;}
@@ -702,7 +702,7 @@ const hidden=u=>!!(B&&B.fog&&B.fog[u.team]>0)&&!nearby(u,SCOUT).some(v=>v.team!=
 const FOG_SEE=1.5,seen=(v,d)=>d<=FOG_SEE||!hidden(v);
 function zoneAt(u){let m=1;if(u.fly)return 1;for(const z of B.zones){if(z.team===u.team||z.t>=z.dur)continue;if(u.x>=z.x0&&u.x<=z.x1&&u.y>=z.y0&&u.y<=z.y1){const v=u.type==='storm'&&z.k==='wire'?1:TERR[z.k].sp[MOVE[u.type]];if(v!=null)m=Math.min(m,v);}}return m;}
 function castTerr(k,team,at){
-if(!B||!B.running||B.ended)return false;const T=TERR[k],say=team===0||B.mode==='pvp',who=B.mode==='pvp'?(team?'Kızıl':'Mavi')+' · ':'';
+if(!B||!B.running||B.ended||(team!==0&&team!==1)||!TERR[k]||k!==B.tk[team])return false;const T=TERR[k],say=team===0||B.mode==='pvp',who=B.mode==='pvp'?(team?'Kızıl':'Mavi')+' · ':'';
 if(B.tLeft[team]<=0){if(say)H.toast('Arazi kartının bu savaştaki '+TUSES+' hakkı bitti.');return false;}
 if(B.en[team]<T.cost){if(say){H.toast('Yeterli enerji yok!');if(!B.sim)H.sound('ui','err');}return false;}
 if(k!=='fog'&&B.zones.filter(z=>z.team===team&&z.t<z.dur).length>=ZONE_MAX){if(say)H.toast('Aynı anda en çok '+ZONE_MAX+' arazi kurulabilir.');return false;}
@@ -719,11 +719,12 @@ function runCmd(team,kind,a,b){if(kind==='d')return deploy(a,team,b);if(kind==='
 function cmd(team,kind,a,b){if(!B||!B.running||B.ended)return false;B.log.push([B.tick,team,kind,a,b==null?null:b]);return runCmd(team,kind,a,b);}
 function deploy(k,team,lane){
 if(!B||!B.running||B.ended)return;
+if((team!==0&&team!==1)||!types[k]||(B.deck&&!B.deck.includes(k)))return false;
 const cost=types[k].cost;
 if(B.en[team]<cost){if(team===0||B.mode==='pvp'){H.toast('Yeterli enerji yok!');if(!B.sim)H.sound('ui','err');}return;}
 const at=Array.isArray(lane)?lane:null;let ln=at?at[0]:(lane!=null?lane:B.lane[team]),x=null;
 if(at&&at[1]!=null){const a=Math.max(DZ[0],Math.min(DZ[1],mir(team,+at[1])));x=Math.round(mir(team,a)*10)/10;}
-B.en[team]-=cost;spawn(team,k,x,ln);H.meta(team,'dep',k);
+B.en[team]-=cost;spawn(team,k,x,ln);H.meta(team,'dep',k);return true;
 }
 function hurt(v,dmg,pc,spl,src){if(v.hp<=0)return;const s=types[v.type];let m=AR_MUL[Math.max(0,Math.min(3,(s.ar||0)-(pc||0)))];
 if(src==='at'||src==='atgun')m*=s.ar?AT_HARD:AT_SOFT;if(src==='mortar'){if(MOVE[v.type]==='foot')m*=MORTAR_FOOT;if(v.mv)m*=MORTAR_MOVE;}if(src==='gun'&&s.ar)m*=ARTY_AT;if(src==='aa'&&v.fly)m*=AA_AIR;if(v.type==='rifle'&&!v.mv&&src!=='mortar')m*=1-DIG;if(spl&&v.type==='mtank')m*=SLOPE;
@@ -983,7 +984,8 @@ function aiTick(dt){
  const lane=aiAttackLane();deploy(k,1,lane);B.plan=null;
  if(support)B.aiWave={k:support,lane,until:B.time+Math.max(5,L.think*3)};
 }
-const rate=t=>(BASE_INC+(B.eco[t]-1)*ECO_STEP)*(t&&B.mode==='camp'?B.L.inc:1);
+/* V8.1: identical energy rules; upgrades must be paid. */
+const rate=t=>BASE_INC+(B.eco[t]-1)*ECO_STEP;
 const rateLabel=t=>{const s=1/rate(t);return '+1 / '+(Math.abs(s-Math.round(s))<.000001?'':'~')+Math.max(1,Math.round(s))+' sn';};
 function gainEnergy(b,t,dt,r){if(b.en[t]>=ECAP){b.en[t]=ECAP;b.enFrac[t]=0;return;}const f=b.enFrac[t]+r*dt;const whole=Math.floor(f+1e-9);b.en[t]=Math.min(ECAP,b.en[t]+whole);b.enFrac[t]=b.en[t]===ECAP?0:Math.max(0,f-whole);}
 function upgradeEco(team){
@@ -1018,9 +1020,11 @@ B.shake=Math.max(0,B.shake-dt*22);
 B.units=B.units.filter(x=>x.hp>0);
 if(B.hp[0]<=0)finish(1);else if(B.hp[1]<=0)finish(0);else if(B.L&&B.L.type==='defend'&&B.time>=B.L.time)finish(0,'held');
 }
-function startBattle(I){const pvp=I.mode==='pvp',L=pvp?null:LEVELS[I.lvl];
-setGeo(pvp?'mud':L.map);B={mode:I.mode,L,map:pvp?'mud':L.map,en:[4,4],enFrac:[0,0],inc:BASE_INC,eco:[1,1],hp:[BASE_HP,BASE_HP*(pvp?1:L.baseMul)],max:[BASE_HP,BASE_HP*(pvp?1:L.baseMul)],units:[],shots:[],planes:[],fx:[],craters:[],running:true,ended:false,aiT:1.5,plan:null,aiWave:null,time:0,btns:[],zones:[],fog:[0,0],tk:[I.tcard,pvp?I.tcard:null],tLeft:[TUSES,TUSES],tCool:6,lane:[1,1],bcool:[1.5,1.5],dead:[],shake:0,bhit:[-9,-9],seed:I.seed,rng:mkRng(I.seed),lv0:I.lv0,init:I,tick:0,acc:0,log:[],sim:false};
-if(!pvp){if(I.boost)B.en[0]=Math.min(ECAP,B.en[0]+2);L.start.forEach((k,j)=>spawn(1,k,15.6-j*.5,[1,0,2][j%3]));}return B;}
+function startBattle(I){const pvp=I.mode==='pvp',original=pvp?null:LEVELS[I.lvl];
+const deck=[...new Set((I.deck||Object.keys(I.lv0||{}).filter(k=>I.lv0[k]>0)).filter(k=>types[k]))].slice(0,5);if(!deck.length)deck.push('rifle');
+const L=pvp?null:{...original,pool:Object.fromEntries(deck.map(k=>[k,Math.max(1,original.pool[k]||0)])),terr:TERR[I.tcard]?[I.tcard]:[],eco:ECO_MAX,inc:1,baseMul:1,start:[]};
+setGeo(pvp?'mud':L.map);B={mode:I.mode,L,map:pvp?'mud':L.map,en:[4,4],deck,enFrac:[0,0],inc:BASE_INC,eco:[1,1],hp:[BASE_HP,BASE_HP*(pvp?1:L.baseMul)],max:[BASE_HP,BASE_HP*(pvp?1:L.baseMul)],units:[],shots:[],planes:[],fx:[],craters:[],running:true,ended:false,aiT:1.5,plan:null,aiWave:null,time:0,btns:[],zones:[],fog:[0,0],tk:[I.tcard,I.tcard],tLeft:[TUSES,TUSES],tCool:6,lane:[1,1],bcool:[1.5,1.5],dead:[],shake:0,bhit:[-9,-9],seed:I.seed,rng:mkRng(I.seed),lv0:I.lv0,init:I,tick:0,acc:0,log:[],sim:false};
+if(!pvp&&I.boost)B.en=[Math.min(ECAP,B.en[0]+2),Math.min(ECAP,B.en[1]+2)];return B;}
 /* durum özeti: iki savaşın aynı olup olmadığını karşılaştırmak için */
 function stateHash(b){const r=v=>Math.round(v*1e4);let h=[b.tick,r(b.time),r(b.en[0]),r(b.en[1]),r(b.enFrac[0]),r(b.enFrac[1]),r(b.hp[0]),r(b.hp[1]),b.eco.join(),b.tLeft.join(),b.units.length,b.ended?'E'+b.winner:''].join('|');
 for(const u of b.units)h+='|'+u.team+u.type+u.lane+','+r(u.x)+','+r(u.y)+','+r(u.hp)+','+r(u.morale??1)+','+r(u.retreatUntil||0)+','+r(u.rallyAt||0)+','+r(u.flankAt||0)+','+r(u.flankUntil||0)+','+r(u.slot||0);for(const z of b.zones)h+='|z'+z.k+r(z.x0)+','+r(z.y0)+','+r(z.t);
@@ -1661,15 +1665,15 @@ b.classList.toggle('over',B.ended);});}
 function begin(m,i){
 mode=m;const pvp=m==='pvp',L=pvp?null:LEVELS[i];if(!pvp)curLvl=i;
 let boost=false;if(!pvp&&S.boost>0){S.boost--;boost=true;save();}
-startBattle({mode:m,lvl:pvp?null:i,seed:(Math.random()*4294967296)>>>0,lv0:Object.assign({},S.levels),tcard:S.tcard,boost});if(boost)toast('Yakıt ikmali kullanıldı: +2 ⚡');
+startBattle({mode:m,lvl:pvp?null:i,seed:(Math.random()*4294967296)>>>0,lv0:Object.assign({},S.levels),deck:S.deck.slice(),tcard:S.tcard,boost});if(boost)toast('Adil ikmal: iki orduya +2 ⚡');
 $('battleMode').textContent=pvp?'YEREL PvP':`BÖLÜM ${i+1}`;
 $('goalTxt').textContent=pvp?'Kaleyi yık':L.type==='defend'?`${L.time} sn dayan`:'Kaleyi yık';
 $('row1').style.display=pvp?'flex':'none';battlePage.classList.toggle('pvpm',pvp);
-$('battleStatus').textContent=pvp?'Mavi alttaki, kızıl üstteki kartları kullanır.':`${L.n} · ${MAPS[L.map].name} ${Math.round((BASE[1]-BASE[0])*M_PER)} m · Rakip seviye ${L.lv} · Kademe ${TIER_RN[tierOf(L.lv)]}`;
+$('battleStatus').textContent=pvp?'Mavi alttaki, kızıl üstteki kartları kullanır.':`${L.n} · ${MAPS[L.map].name} ${Math.round((BASE[1]-BASE[0])*M_PER)} m · Eşit enerji ve kart seviyeleri`;
 SEL=[null,null];hideArw(0);hideArw(1);B.btns=[makeRow(0),makeRow(1)];hintUI();requestAnimationFrame(fit);$('result').classList.remove('show');$('pause').textContent='Ⅱ';last=0;page('battle');refresh();
 }
 function exitBattle(to){if(B)B.running=false;$('result').classList.remove('show');page(to||'modes');}
-function frame(t){const dt=(last?Math.min(.25,(t-last)/1000):0)*(SU.on?SU.sp:1);last=t;if(battlePage.classList.contains('active')&&B){if(SU.on&&B.running&&!B.ended){if(SU.en){B.en[0]=ECAP;B.enFrac[0]=0;if(B.mode==='pvp'){B.en[1]=ECAP;B.enFrac[1]=0;}}if(SU.ai&&B.mode==='camp')B.aiT=9;}if(B.running&&!B.ended){B.acc+=dt;while(B.acc>=STEP&&B.running&&!B.ended){update(STEP);B.acc-=STEP;}}battleUI();draw();}requestAnimationFrame(frame);}
+function frame(t){const dt=(last?Math.min(.25,(t-last)/1000):0)*(SU.on?SU.sp:1);last=t;if(battlePage.classList.contains('active')&&B){if(SU.on&&B.running&&!B.ended){if(SU.en){B.en[0]=ECAP;B.enFrac[0]=0;B.en[1]=ECAP;B.enFrac[1]=0;}if(SU.ai&&B.mode==='camp')B.aiT=9;}if(B.running&&!B.ended){B.acc+=dt;while(B.acc>=STEP&&B.running&&!B.ended){update(STEP);B.acc-=STEP;}}battleUI();draw();}requestAnimationFrame(frame);}
 
 /* sefer haritası ve brifing */
 function makeLevels(){
@@ -1688,10 +1692,10 @@ const L=LEVELS[i],first=i>=S.cleared;curLvl=i;
 $('bImg').src=briefImg(i);
 $('bNum').innerHTML=`BÖLÜM ${i+1}/${LEVELS.length} · ${L.ch+1}. CEPHE · ${L.date} · ${MAPS[L.map].name} · ${Math.round(MAPGEO[L.map].len*M_PER)} m`+(L.type==='defend'?` <span class="pill def">SAVUNMA ${L.time} sn</span>`:'')+(L.boss?' <span class="pill boss">CEPHE SONU</span>':'');
 $('bName').textContent=L.n;$('bText').textContent=L.brief;
-$('bGoal').textContent=L.type==='defend'?`Karargâhını ${L.time} saniye ayakta tut. Rakip kaleyi yıkarsan da kazanırsın.`:`Rakip karargâhı yık.${L.baseMul!==1?' Rakip karargâhın canı %'+Math.round(L.baseMul*100)+'.':''}`;
-$('bEnemyInfo').textContent=`Seviye ${L.lv} · Kademe ${TIER_RN[tierOf(L.lv)]}${L.eco>1?' · ikmal sv'+L.eco:''}${L.start.length?' · '+L.start.length+' birlikle başlar':''}`;
-const ks=Object.keys(L.pool),mx=Math.max(...ks.map(k=>L.pool[k]));
-$('bEnemy').innerHTML=(L.terr||[]).map(k=>`<div class="ucard red"><img src="${TPORT[k]}" alt=""><span class="lvb">ARAZİ</span><b>${TERR[k].name}</b><small>${TERR[k].cost} ⚡ · rakip kullanır</small></div>`).join('')+ks.map(k=>`<div class="ucard red"><img src="${pimg(1,k,'_b',tierOf(L.lv))}" alt=""><span class="lvb">Sv ${L.lv}</span><b>${tname(k,L.lv)}</b><small>${types[k].role}</small>${ks.length>1&&L.pool[k]===mx?'<span class="main">ANA KUVVET</span>':''}</div>`).join('');
+$('bGoal').textContent=L.type==='defend'?`Karargâhını ${L.time} saniye ayakta tut. Rakip kaleyi yıkarsan da kazanırsın.`:'Rakip karargâhı yık. İki karargâh eşit canla başlar.';
+$('bEnemyInfo').textContent='Adil savaş: aynı deste, kart seviyeleri, enerji ve ikmal. Ücretsiz birlik yok.';
+const ks=S.deck.slice();
+$('bEnemy').innerHTML=[S.tcard].filter(k=>TERR[k]).map(k=>`<div class="ucard red"><img src="${TPORT[k]}" alt=""><span class="lvb">ARAZİ</span><b>${TERR[k].name}</b><small>${TERR[k].cost} ⚡</small></div>`).join('')+ks.map(k=>{const lv=S.levels[k]||1;return `<div class="ucard red"><img src="${pimg(1,k,'_b',tierOf(lv))}" alt=""><span class="lvb">Sv ${lv}</span><b>${tname(k,lv)}</b><small>${types[k].cost} ⚡ · ${types[k].role}</small></div>`;}).join('');
 $('bUnlock').innerHTML=L.unlock&&first?`<div class="unl"><img src="${PORT[0][L.unlock]}" alt=""><div><b class="st" style="font-size:13px;color:#e3c47e">KAZANIRSAN AÇILIR</b><div style="font-size:15px;font-weight:800;margin-top:2px">${types[L.unlock].name} · ${PRICE[L.unlock]} 🪙</div><div class="muted" style="font-size:12px;margin-top:2px">${types[L.unlock].desc}</div></div></div>`:'';
 $('bReward').textContent=(first?`İlk zafer: +${reward(i)} 🪙`:`Tekrar oynama: +${replayReward(i)} 🪙`)+` · Her yeni yıldız +5 🎖️ · ★ kazan, ★★ kalen %50+, ★★★ kalen %80+`;
 $('bDeck').innerHTML=S.deck.map(k=>`<div class="ucard blue"><img src="${pimg(0,k,'',tierOf(S.levels[k]||1))}" alt=""><span class="lvb">Sv ${S.levels[k]}</span><b>${tname(k,S.levels[k])}</b><small>${types[k].cost} ⚡ · ${CLS[types[k].cls]} · ${types[k].pas}</small></div>`).join('');
