@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.6</title>
+<title>GENERAL — V7.7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -218,6 +218,12 @@ body{display:flex;justify-content:center}
 #g .bc button.charge-snap .pic .c,#g .tsl .terr.charge-snap .pic .c{transition:none}
 #g .bc .pic::after,#g .tsl .terr .pic::after{content:'';position:absolute;left:0;right:0;bottom:calc(100% - var(--cut,100%));height:2px;background:#ffe08a;box-shadow:0 0 6px #ffe08a;opacity:var(--edge,0);transition:none;pointer-events:none}
 #g .bc button.charge-snap .pic::after,#g .tsl .terr.charge-snap .pic::after{transition:none}
+/* V7.7: independent compositor-friendly charge meter, visible even on dark portraits. */
+#g .charge-track{position:absolute;right:3px;top:5px;bottom:5px;width:6px;background:#100f0caa;border:1px solid #d5bb7766;border-radius:4px;overflow:hidden;pointer-events:none;z-index:1}
+#g .charge-track i{position:absolute;inset:0;background:linear-gradient(0deg,#c99032,#ffe8a0);transform:scaleY(0);transform-origin:bottom center;will-change:transform;transition:none}
+#g .ready .charge-track i{background:linear-gradient(0deg,#83ad49,#e2ff9b)}
+#g .charge-track{display:block}
+#g .terr .charge-track{right:2px;top:3px;bottom:3px;width:5px}
 #g .bc button:disabled{opacity:1}
 #g .bc button.low{border-color:#5a5240;background:linear-gradient(#3a392a,#24231a)}
 #g .bc button.low small{color:#8f866c}
@@ -1556,6 +1562,7 @@ el.innerHTML=S.deck.map(k=>{const tr=B.mode==='pvp'?0:tierOf(S.levels[k]||1);con
 if(showT)ts.insertAdjacentHTML('beforeend',`<div class="tslot"><button class="terr low" data-tt="${team}" aria-label="Arazi kartı"><span class="pic"><img class="g" alt=""><img class="c" alt=""></span><small class="cost"></small><span class="nm"></span><span class="tix"></span></button></div>`);
 const bs=[...el.querySelectorAll('button[data-k]')];bs.forEach(b=>cardPick(team,b,b.dataset.k));
 const tb=ts.querySelector('.terr');if(tb){setTerr(team,tb);cardPick(team,tb,'T');bs.push(tb);}
+for(const b of bs){const track=document.createElement('span');track.className='charge-track';track.setAttribute('aria-hidden','true');const fill=document.createElement('i');track.appendChild(fill);b.querySelector('.pic').appendChild(track);b._chargeFill=fill;b._colorImg=b.querySelector('.pic .c');}
 return bs;
 }
 /* 8.8.5 · KAYDIRARAK YOL (8.9: dikey cephe): karta bas-bırak → orta yol; basılı tutup sola çek → sol yol, sağa çek → sağ yol.
@@ -1592,14 +1599,14 @@ for(const t of [0,1]){const l=B.eco[t],b=$('eco'+t),mx=l>=ECO_MAX,c=ecoCost(l),h
 for(const t of [0,1]){const e=B.en[t],visualEnergy=displayEnergy(t),bar=$('eb'+t),label=$('et'+t),labelText=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+e+' / '+ECAP;if(bar._v!==visualEnergy){bar._v=visualEnergy;bar.style.transform='scaleX('+(visualEnergy/ECAP)+')';}if(label.textContent!==labelText)label.textContent=labelText;
 B.btns[t].forEach(b=>{const cost=b.dataset.k?types[b.dataset.k].cost:TERR[b.dataset.tk].cost,used=!!b.dataset.tk&&B.tLeft[t]<=0,ok=!used&&e>=cost&&!B.ended,f=used?0:Math.min(1,visualEnergy/cost),cut=(1-f)*100;
 // Render every animation frame; no constantly restarting CSS transitions.
-if(b._cut!==cut){b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',ok||used||cut===100?0:1);}
+if(b._cut!==cut){b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',ok||used||cut===100?0:1);if(b._colorImg)b._colorImg.style.clipPath='inset('+cut+'% 0 0 0)';if(b._chargeFill)b._chargeFill.style.transform='scaleY('+f+')';}
 if(b._ok!==ok){b.style.setProperty('--edge',ok||used||cut===100?0:1);if(ok&&b._ok===false){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}b._ok=ok;b.classList.toggle('ready',ok);b.classList.toggle('low',!ok);b.setAttribute('aria-disabled',!ok);}
 b.classList.toggle('over',B.ended);});}
 }
 function begin(m,i){
 mode=m;const pvp=m==='pvp',L=pvp?null:LEVELS[i];if(!pvp)curLvl=i;
 let boost=false;if(!pvp&&S.boost>0){S.boost--;boost=true;save();}
-startBattle({mode:m,lvl:pvp?null:i,seed:(Math.random()*4294967296)>>>0,lv0:Object.assign({},S.levels),tcard:S.tcard,boost});if(boost)toast('Yakıt ikmali kullanıldı: +30 ⚡');
+startBattle({mode:m,lvl:pvp?null:i,seed:(Math.random()*4294967296)>>>0,lv0:Object.assign({},S.levels),tcard:S.tcard,boost});if(boost)toast('Yakıt ikmali kullanıldı: +2 ⚡');
 $('battleMode').textContent=pvp?'YEREL PvP':`BÖLÜM ${i+1}`;
 $('goalTxt').textContent=pvp?'Kaleyi yık':L.type==='defend'?`${L.time} sn dayan`:'Kaleyi yık';
 $('row1').style.display=pvp?'flex':'none';battlePage.classList.toggle('pvpm',pvp);
@@ -1607,7 +1614,7 @@ $('battleStatus').textContent=pvp?'Mavi alttaki, kızıl üstteki kartları kull
 SEL=[null,null];hideArw(0);hideArw(1);B.btns=[makeRow(0),makeRow(1)];hintUI();requestAnimationFrame(fit);$('result').classList.remove('show');$('pause').textContent='Ⅱ';last=0;page('battle');refresh();
 }
 function exitBattle(to){if(B)B.running=false;$('result').classList.remove('show');page(to||'modes');}
-function frame(t){const dt=(last?Math.min(.25,(t-last)/1000):0)*(SU.on?SU.sp:1);last=t;if(battlePage.classList.contains('active')&&B){if(SU.on&&B.running&&!B.ended){if(SU.en){B.en[0]=ECAP;B.enFrac[0]=0;if(B.mode==='pvp'){B.en[1]=ECAP;B.enFrac[1]=0;}}if(SU.ai&&B.mode==='camp')B.aiT=9;}if(B.running&&!B.ended){B.acc+=dt;while(B.acc>=STEP&&B.running&&!B.ended){update(STEP);B.acc-=STEP;}}draw();battleUI();}requestAnimationFrame(frame);}
+function frame(t){const dt=(last?Math.min(.25,(t-last)/1000):0)*(SU.on?SU.sp:1);last=t;if(battlePage.classList.contains('active')&&B){if(SU.on&&B.running&&!B.ended){if(SU.en){B.en[0]=ECAP;B.enFrac[0]=0;if(B.mode==='pvp'){B.en[1]=ECAP;B.enFrac[1]=0;}}if(SU.ai&&B.mode==='camp')B.aiT=9;}if(B.running&&!B.ended){B.acc+=dt;while(B.acc>=STEP&&B.running&&!B.ended){update(STEP);B.acc-=STEP;}}battleUI();draw();}requestAnimationFrame(frame);}
 
 /* sefer haritası ve brifing */
 function makeLevels(){
