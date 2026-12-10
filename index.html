@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.3</title>
+<title>GENERAL — V7.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -596,7 +596,7 @@ async function userSP3Init(){
 window.__shReady=Promise.allSettled([window.__shReady,sp3Load()]).then(()=>{try{generalInstallAtlas();}catch(e){console.warn('Legacy atlas:',e);}}).then(userSP3Init);
 </script>
 <script id="motor">
-/* General 1918-1944 · SAVAŞ MOTORU (V7.3)
+/* General 1918-1944 · SAVAŞ MOTORU (V7.4)
    Kaynak dosya: game/engine.js · oyuna tools/pack_engine.py ile gömülür (index.html, <script id="motor">).
    Tarayıcıda ve Node.js'te aynı kod çalışır: DOM'a, sese, kayda dokunmaz; dışarıyla yalnız H kancalarıyla konuşur.
    Aynı başlangıç (I) + aynı komut kaydı = aynı savaş (stateHash aynı).
@@ -773,7 +773,7 @@ function retreatMove(u,dt,zm){const goal=BASE[u.team]+(u.team?-.55:.55),dx=goal-
 function tryFlank(u,t){if(u.fly||!['cav','acar'].includes(u.type)||B.tick%15!==0||u.flankAt>B.time||u.flankUntil>B.time||!B.front||(!t.base&&hyp(t.x-u.x,t.y-u.y)<types[u.type].range+2))return;const own=mir(u.team,u.x);if(own>BASE[0]+1.9)return;const enemy=B.front[1-u.team],all=B.front[u.team],cur=u.lane;const score=i=>enemy[i].visible*.9+all[i].n*.45;let best=cur;for(const i of [cur-1,cur+1])if(i>=0&&i<3&&score(i)+1.5<score(best))best=i;if(best!==cur){u.lane=best;u.flankAt=B.time+16;u.flankUntil=B.time+8;u.lock=null;}}
 function advanceRoute(u,t){if(!u.fly&&u.flankUntil>B.time&&Math.abs(u.y-LANES[u.lane])>.18)return {x:u.x,y:LANES[u.lane]};return route(u,t);}
 
-/* V7.0: local automatic squads; role and clearance adapt to contact. */
+/* V7.4: symmetrical, deterministic combined-arms formations. */
 function squadRole(u){
  if(u.fly)return 'air';
  if(types[u.type].cls==='arm')return u.type==='acar'?'scout':'front';
@@ -782,19 +782,34 @@ function squadRole(u){
  return u.type==='cav'?'scout':'front';
 }
 function squadAllies(u,r){return nearby(u,r).filter(v=>v!==u&&v.hp>0&&!v.fly&&v.team===u.team&&v.lane===u.lane&&hyp(v.x-u.x,v.y-u.y)<=r);}
+function formationLink(u){
+ if(u.fly||u.flankUntil>B.time||Math.abs(u.x-10)<1.65||nearBase(u.x,1-u.team)||squadRole(u)==='scout'||types[u.type].cls==='arm')return null;
+ const role=squadRole(u),dir=u.team?-1:1;
+ const mates=squadAllies(u,3.3).filter(v=>!(v.retreatUntil>B.time)&&!(v.flankUntil>B.time));
+ const ahead=mates.filter(v=>(v.x-u.x)*dir>.18);
+ const tanks=ahead.filter(v=>types[v.type].cls==='arm'&&squadRole(v)==='front');
+ const fronts=ahead.filter(v=>squadRole(v)==='front');
+ const options=tanks.length?tanks:role==='front'?[]:fronts;
+ if(!options.length)return null;
+ const lead=options.reduce((a,b)=>Math.abs(a.x-u.x)<=Math.abs(b.x-u.x)?a:b);
+ return {lead,gap:(lead.x-u.x)*dir,desired:role==='rear'?1.65:role==='support'?1.1:.95};
+}
 function formationRoute(u,t,w){
  if(u.fly||u.flankUntil>B.time||Math.abs(u.x-10)<1.65||Math.abs(w.x-10)<.95)return w;
  const dir=u.team?-1:1,forward=(w.x-u.x)*dir;
  if(forward<.18)return w;
- const mates=squadAllies(u,2.5),role=squadRole(u),center=LANES[u.lane];
+ const mates=squadAllies(u,3.3),role=squadRole(u),center=LANES[u.lane];
  if(!mates.length)return w;
  const close=!t.base&&hyp(t.x-u.x,t.y-u.y)<types[u.type].range+1.8;
  const side=(u.slot||0)<0?-1:(u.slot||0)>0?1:(u.team?-1:1);
+ const link=formationLink(u);
  let y=center+(u.slot||0)*(close?2.2:1.4);
- if(role==='rear'||role==='support')y=center+side*(close?.72:.48);
- // Pass slower friendly units, except inside the protected bridge approach.
+ if(types[u.type].cls==='arm'&&role==='front')y=center+(u.slot||0)*.7;
+ if(role==='rear'||role==='support')y=center+side*(close?.84:.58);
+ if(link)y=link.lead.y+side*(role==='rear'?.76:role==='support'?.62:.42);
  let block=null,dist=Infinity;
  for(const v of mates){
+  if(link&&v===link.lead)continue;
   const ahead=(v.x-u.x)*dir;
   if(ahead>.05&&ahead<1.65&&Math.abs(v.y-u.y)<rad(u)+rad(v)+.19&&types[v.type].spd+.12<types[u.type].spd&&ahead<dist){block=v;dist=ahead;}
  }
@@ -805,17 +820,16 @@ function formationRoute(u,t,w){
   const ca=cost(a),cb=cost(b);
   y=Math.abs(ca-cb)<.08?(side<0?a:b):ca<cb?a:b;
  }
- // Keep forward progress and don't modify fire/target rules.
  return {x:w.x,y:clamp(y,center-1.08,center+1.08)};
 }
 function squadSpeed(u){
- const base=formationSpeed(u),role=squadRole(u);
- if(role!=='rear'&&role!=='support')return base;
- const dir=u.team?-1:1;
- const lead=squadAllies(u,2.5).filter(v=>squadRole(v)==='front'&&(v.x-u.x)*dir>0).sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0];
- if(!lead||Math.abs(u.x-10)<1.65)return base;
- const gap=Math.abs(lead.x-u.x),desired=role==='rear'?1.3:.85;
- return gap<desired?Math.min(base,.55+.45*gap/desired):base;
+ const link=formationLink(u);
+ if(!link)return 1;
+ const {lead,gap,desired}=link;
+ if(gap>desired+.65)return 1;
+ const matched=clamp(types[lead.type].spd/types[u.type].spd,.2,1);
+ // Never freeze: followers can close for firing, and release when the lead falls.
+ return clamp(matched*(gap/desired),.32,1);
 }
 
 const minRange=u=>u.type==='gun'||u.type==='mortar'?GUN_MIN:0;
@@ -953,7 +967,7 @@ function replay(I,log,ticks){const keep=B;startBattle(I);B.sim=true;let k=0;whil
 const out={hash:stateHash(B),tick:B.tick,ended:B.ended,winner:B.winner};B=keep;return out;}
 function finish(winner,reason){if(B.ended)return;B.ended=true;B.running=false;B.winner=winner;if(B.sim)return;H.end(winner,reason);}
 /* Node.js ve testler için dışa açılan yüzey */
-const ENGINE={H,STEP,nearby,formationSpeed,formationRoute,squadRole,squadSpeed,separateUnits,updateFront,moraleTick,inCover,TG,FLY_Z,LOCK_PAD,CLS,AR_MUL,SPD_MUL,M_PER,MAPGEO,setGeo,BASE,tierOf,mul,P_ISO,P_VERT,types,ORDER,TERR,LEVELS,CHAPS,LANES,startBattle,update,cmd,runCmd,replay,stateHash,finish,get B(){return B},set B(v){B=v}};
+const ENGINE={H,STEP,nearby,formationSpeed,formationRoute,squadRole,squadSpeed,formationLink,separateUnits,updateFront,moraleTick,inCover,TG,FLY_Z,LOCK_PAD,CLS,AR_MUL,SPD_MUL,M_PER,MAPGEO,setGeo,BASE,tierOf,mul,P_ISO,P_VERT,types,ORDER,TERR,LEVELS,CHAPS,LANES,startBattle,update,cmd,runCmd,replay,stateHash,finish,get B(){return B},set B(v){B=v}};
 if(typeof module!=='undefined'&&module.exports)module.exports=ENGINE;
 </script>
 <script>
