@@ -225,7 +225,7 @@ body{display:flex;justify-content:center}
 #g .bc button.over{opacity:.45!important}
 #g .bc small{display:block;color:#e6c97f;font-size:9px}
 #g .ebar{position:relative;height:26px;background:#121109;border:1px solid #5a4d33;border-radius:6px;overflow:hidden;font-size:10px;font-weight:800}
-#g .ebar i{position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#33566e,#6b9fbd)}
+#g .ebar i{position:absolute;top:0;bottom:0;left:0;width:100%;transform:scaleX(0);transform-origin:left center; background:linear-gradient(90deg,#33566e,#6b9fbd)}
 #g .ebar.red i{background:linear-gradient(90deg,#7a352b,#c4584a)}
 #g .ebar span{position:relative;display:block;text-align:center;line-height:24px;font-size:11.5px;text-shadow:0 1px 2px #000}
 #g .erow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center}
@@ -867,6 +867,8 @@ if(!B.plan)B.plan=aiPlan();
 if(B.en[1]>=types[B.plan].cost){deploy(B.plan,1,aiLane());B.plan=null;}else if(L.react&&near.length){const affordable=Object.keys(L.pool).filter(k=>types[k]&&types[k].cost<=B.en[1]);if(affordable.length){const k=affordable.sort((a,b)=>types[b].cost-types[a].cost)[0];deploy(k,1,aiLane());}}
 }
 const rate=t=>(BASE_INC+(B.eco[t]-1)*ECO_STEP)*(t&&B.mode==='camp'?B.L.inc:1);
+// Preserve fixed-step charging and eliminate floating-point delays at integer card costs.
+function chargeEnergy(t,dt){const current=B.en[t];if(current>=ECAP)return;const next=Math.min(ECAP,current+rate(t)*dt),whole=Math.round(next);B.en[t]=Math.abs(next-whole)<1e-8?whole:next;}
 function upgradeEco(team){
 if(!B||!B.running||B.ended)return;const l=B.eco[team];
 if(l>=ECO_MAX){if(team===0||B.mode==='pvp')H.toast('İkmal hattı en üst seviyede.');return;}
@@ -876,7 +878,7 @@ if(team===0||B.mode==='pvp')H.toast((B.mode==='pvp'?(team?'Kızıl':'Mavi')+' ·
 }
 function update(dt){
 B.tick++;B.time+=dt;
-B.en[0]=Math.min(ECAP,B.en[0]+rate(0)*dt);B.en[1]=Math.min(ECAP,B.en[1]+rate(1)*dt);
+chargeEnergy(0,dt);chargeEnergy(1,dt);
 if(B.mode==='camp')aiTick(dt);
 B.tCool-=dt;B.fog[0]=Math.max(0,B.fog[0]-dt);B.fog[1]=Math.max(0,B.fog[1]-dt);
 for(const z of B.zones){z.t+=dt;if(z.t>=z.dur||z.k!=='wire')continue;for(const u of B.units){if(u.team===z.team||u.hp<=0||u.x<z.x0||u.x>z.x1||u.y<z.y0||u.y>z.y1)continue;const mv=MOVE[u.type];if((mv==='foot'||mv==='horse')&&u.type!=='storm')hurt(u,TERR.wire.dps*dt,0);else if(mv==='track'){z.crush+=dt*(u.type==='ltank'?9:1);if(z.crush>.6){z.t=z.dur;const q=p((z.x0+z.x1)/2,(z.y0+z.y1)/2);fx('boom',q.x,q.y,.5,12);}}}}
@@ -1543,16 +1545,21 @@ const end=(e,go)=>{if(!st||e.pointerId!==st.id)return;const l=st.l;st=null;SEL[t
 if(v==='T'){if(cmd(t,'t',B.tk[t],l===1?undefined:l))setTerr(t,b);}else cmd(t,'d',v,l);};
 b.addEventListener('pointerup',e=>end(e,true));b.addEventListener('pointercancel',e=>end(e,false));}
 function setTerr(team,tb){const k=B.tk[team],T=TERR[k];tb.dataset.tk=k;tb.querySelectorAll('img').forEach(i=>i.src=TPORT[k]);tb.querySelector('.cost').textContent=T.cost+'⚡';tb.querySelector('.nm').textContent=T.short;tb.querySelector('.tix').textContent=B.tLeft[team]>0?'×'+B.tLeft[team]:'BİTTİ';tb.classList.toggle('used',B.tLeft[team]<=0);tb._cut=null;tb._ok=null;}
+function energyUI(t){
+ const e=B.en[t],bar=$('eb'+t),label=$('et'+t),fill=Math.round(e/ECAP*1000)/1000;
+ if(bar._battle!==B||bar._fill!==fill){const smooth=bar._battle===B&&fill>=bar._fill;bar.style.transition=smooth?'transform 100ms linear':'none';bar.style.transform='scaleX('+fill+')';bar._fill=fill;bar._battle=B;}
+ const text=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+Math.floor(e)+' / '+ECAP+' · +'+rate(t).toFixed(1).replace('.',',')+'/sn';if(label.textContent!==text)label.textContent=text;
+}
 function battleUI(){
 const pc=t=>Math.max(0,Math.ceil(B.hp[t]/B.max[t]*100))+'%';
 $('hp0').textContent=pc(0);$('hp1').textContent=pc(1);$('hb0').style.width=pc(0);$('hb1').style.width=pc(1);
 const def=B.L&&B.L.type==='defend';$('clock').textContent=def?fmt(B.L.time-B.time):fmt(B.time);
-for(const t of [0,1]){const l=B.eco[t],b=$('eco'+t),mx=l>=ECO_MAX,c=ecoCost(l),h=mx?'İKMAL MAKS<small>+'+rate(t).toFixed(0)+' ⚡/sn</small>':'İKMAL SV'+(l+1)+'<small>'+c+' ⚡ · +'+ECO_STEP+'/sn</small>';if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}const dis=mx||B.en[t]<c||B.ended;if(b.disabled!==dis)b.disabled=dis;b.classList.toggle('ready',!dis);b.classList.toggle('max',mx);const fp=mx?100:Math.round(Math.min(1,B.en[t]/c)*100);if(b._f!==fp){b._f=fp;b.style.setProperty('--f',fp+'%');}}
-for(const t of [0,1]){const e=B.en[t];$('eb'+t).style.width=(e/ECAP*100)+'%';$('et'+t).textContent=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+Math.floor(e)+' / '+ECAP+' · +'+rate(t).toFixed(1).replace('.',',')+'/sn';
+for(let t=0;t<(B.mode==='pvp'?2:1);t++){const l=B.eco[t],b=$('eco'+t),mx=l>=ECO_MAX,c=ecoCost(l),h=mx?'İKMAL MAKS<small>+'+rate(t).toFixed(0)+' ⚡/sn</small>':'İKMAL SV'+(l+1)+'<small>'+c+' ⚡ · +'+ECO_STEP+'/sn</small>';if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}const dis=mx||B.en[t]<c||B.ended;if(b.disabled!==dis)b.disabled=dis;if(b._energyDis!==dis){b.classList.toggle('ready',!dis);b._energyDis=dis;}if(b._energyMax!==mx){b.classList.toggle('max',mx);b._energyMax=mx;}const fp=mx?100:Math.round(Math.min(1,B.en[t]/c)*100);if(b._f!==fp){b._f=fp;b.style.setProperty('--f',fp+'%');}}
+for(let t=0;t<(B.mode==='pvp'?2:1);t++){const e=B.en[t];energyUI(t);
 B.btns[t].forEach(b=>{const cost=b.dataset.k?types[b.dataset.k].cost:TERR[b.dataset.tk].cost,f=b.dataset.tk&&B.tLeft[t]<=0?0:Math.min(1,e/cost),ok=f>=1&&!B.ended,cut=Math.round((1-f)*100);
 if(b._cut!==cut){b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',cut===0||cut===100?0:1);}
 if(b._ok!==ok){if(ok&&b._ok===false){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}b._ok=ok;b.classList.toggle('ready',ok);b.classList.toggle('low',!ok);b.setAttribute('aria-disabled',!ok);}
-b.classList.toggle('over',B.ended);});}
+if(b._energyEnded!==B.ended){b.classList.toggle('over',B.ended);b._energyEnded=B.ended;}});}
 }
 function begin(m,i){
 mode=m;const pvp=m==='pvp',L=pvp?null:LEVELS[i];if(!pvp)curLvl=i;
