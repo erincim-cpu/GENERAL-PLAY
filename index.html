@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.0</title>
+<title>GENERAL — V7.1 TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -1228,19 +1228,43 @@ ctx.save();if(team)ctx.scale(-1,1);sp3('hq',team,row,fi);if(B.bhit&&B.time-B.bhi
 /* Asset 01 display-only state: direction follows projected movement or aim. */
 const A01last=new Map(), A01dead=new WeakMap();
 function directionalAsset(t){if(userSP3Keys.has(t))return null;const legacy=t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:t==='gun'?window.GeneralAsset06:t==='mortar'?window.GeneralAsset07:t==='atgun'?window.GeneralAsset08:t==='aa'?window.GeneralAsset09:t==='acar'?window.GeneralAsset10:t==='ltank'?window.GeneralAsset11:t==='mtank'?window.GeneralAsset12:t==='heavy'?window.GeneralAsset13:t==='fighter'?window.GeneralAsset14:t==='bomber'?window.GeneralAsset15:t==='zeppelin'?window.GeneralAsset16:null;return window.GeneralGraphicsV2?window.GeneralGraphicsV2.adapt(t,legacy):legacy;}
+/* V7.1: display-only motion, distance-based gait and turn hysteresis. */
+function motionV71(u,T,live,a,q,goal,aim,maxSpeed){
+ const ft=T-(u.fireT??-9),rate=u._v71rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
+ const initial=a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
+ if(!live)return {dir:initial,state:'idle',frame:0};
+ let m=u._v71;
+ if(!m||T<m.time)m=u._v71={time:T,x:u.x,y:u.y,sx:q.x,sy:q.y,dir:initial,candidate:initial,turns:0,speed:u.mv?.45:0,phase:Math.max(0,u.ph||0),movingFor:0};
+ const dt=T-m.time,fire=ft>=0&&ft<dur;
+ if(dt>1e-7){
+  const dx=q.x-m.sx,dy=q.y-m.sy,d=Math.hypot(u.x-m.x,u.y-m.y);
+  const raw=u.mv?Math.min(1.5,d/(dt*Math.max(.001,maxSpeed))):0;
+  m.speed=u.mv?(raw<.035?0:m.speed*.3+raw*.7):0;
+  m.movingFor=m.speed>.06?m.movingFor+dt:0;
+  if(!fire&&u.mv&&m.speed>.06&&Math.hypot(dx,dy)>.05){
+   const next=a.direction(dx,dy,m.dir);
+   if(next===m.dir){m.candidate=next;m.turns=0;}
+   else{if(next===m.candidate)m.turns++;else{m.candidate=next;m.turns=1;}if(m.turns>=2){m.dir=next;m.turns=0;}}
+  }
+  m.phase+=Math.min(dt,.3)*(m.speed>.06?Math.max(2,Math.min(15,12*m.speed)):3);
+  m.time=T;m.x=u.x;m.y=u.y;m.sx=q.x;m.sy=q.y;
+ }
+ if(aim&&(fire||(!u.mv&&ft>=0&&ft<rate+.6))&&Math.hypot(aim.x-q.x,aim.y-q.y)>.05){m.dir=a.direction(aim.x-q.x,aim.y-q.y,m.dir);m.candidate=m.dir;m.turns=0;}
+ const state=fire?'fire':u.mv&&m.speed>.06?(u.sl||m.movingFor<.3||m.speed<.68?'walk':'run'):'idle';
+ const count=Math.max(1,a.counts[state]||1);
+ return {dir:m.dir,state,frame:fire?Math.min(count-1,Math.floor(ft/dur*count)):Math.floor(m.phase)%count};
+}
 function a01Live(u,T,live){
- const a=directionalAsset(u.type),q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
- const goal=p(BASE[u.team?0:1],7);
- let dir=u._a01dir??a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
- if(live&&u.aimX!=null&&ft<rate+.6&&!u.mv){const t=p(u.aimX,u.aimY??u.y);dir=a.direction(t.x-q.x,t.y-q.y,dir);}
- else if(live&&u.mv&&u._a01x!=null)dir=a.direction(q.x-u._a01x,q.y-u._a01y,dir);
- u._a01x=q.x;u._a01y=q.y;u._a01dir=dir;
- if(live){if(!u.mv)u._a01moving=null;else if(u._a01moving==null)u._a01moving=T;
-  const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir,T});
-  if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
- const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
- const frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(Math.max(0,T)*(state==='run'?13:state==='walk'?8:3)+(u.ph||0))%a.counts[state];
- a.draw(ctx,dir,state,frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104,u.team);
+ const a=directionalAsset(u.type),q=p(u.x,u.y),goal=p(BASE[u.team?0:1],7),aim=u.aimX==null?null:p(u.aimX,u.aimY??u.y);
+ u._v71rate=types[u.type].rate||1;
+ const v=motionV71(u,T,live,a,q,goal,aim,types[u.type].spd*SPD_MUL);
+ u._a01dir=v.dir;
+ if(live){
+  const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);
+  A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir:v.dir,T});
+  if(A01last.size>500)A01last.delete(A01last.keys().next().value);
+ }
+ a.draw(ctx,v.dir,v.state,v.frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104,u.team);
 }
 function a01Dead(d){
  const a=directionalAsset(d.type);let dir=A01dead.get(d);
