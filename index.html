@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.4</title>
+<title>GENERAL — V7.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -213,9 +213,11 @@ body{display:flex;justify-content:center}
 #g .tslot .tix{position:absolute;bottom:17px;left:4px;font-size:9px;font-weight:800;background:#2f4a26e6;border-radius:6px;padding:1px 4px;color:#e4f5cf}
 #g .tslot .cyc{position:absolute;right:-3px;bottom:16px;width:26px;height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;background:linear-gradient(#5d7a42,#2f4a26);border-color:#b9e08f;z-index:2}
 #g .tslot .nm{background:linear-gradient(#0000,#1d2b14ee 55%)}
-#g .bc .pic .g{filter:grayscale(1) brightness(.45) contrast(.85)}
-#g .bc .pic .c{position:absolute;left:0;top:0;filter:saturate(1.5) brightness(1.08);clip-path:inset(var(--cut,100%) 0 0 0);transition:clip-path .12s linear}
-#g .bc .pic::after{content:'';position:absolute;left:0;right:0;bottom:calc(100% - var(--cut,100%));height:2px;background:#ffe08a;box-shadow:0 0 6px #ffe08a;opacity:var(--edge,1)}
+#g .bc .pic .g,#g .tsl .terr .pic .g{filter:grayscale(1) brightness(.45) contrast(.85)}
+#g .bc .pic .c,#g .tsl .terr .pic .c{position:absolute;left:0;top:0;filter:saturate(1.5) brightness(1.08);clip-path:inset(var(--cut,100%) 0 0 0);transition:clip-path .065s linear}
+#g .bc button.charge-snap .pic .c,#g .tsl .terr.charge-snap .pic .c{transition:none}
+#g .bc .pic::after,#g .tsl .terr .pic::after{content:'';position:absolute;left:0;right:0;bottom:calc(100% - var(--cut,100%));height:2px;background:#ffe08a;box-shadow:0 0 6px #ffe08a;opacity:var(--edge,0);transition:bottom .065s linear;pointer-events:none}
+#g .bc button.charge-snap .pic::after,#g .tsl .terr.charge-snap .pic::after{transition:none}
 #g .bc button:disabled{opacity:1}
 #g .bc button.low{border-color:#5a5240;background:linear-gradient(#3a392a,#24231a)}
 #g .bc button.low small{color:#8f866c}
@@ -1580,9 +1582,10 @@ const pc=t=>Math.max(0,Math.ceil(B.hp[t]/B.max[t]*100))+'%';
 $('hp0').textContent=pc(0);$('hp1').textContent=pc(1);$('hb0').style.width=pc(0);$('hb1').style.width=pc(1);
 const def=B.L&&B.L.type==='defend';$('clock').textContent=def?fmt(B.L.time-B.time):fmt(B.time);
 for(const t of [0,1]){const l=B.eco[t],b=$('eco'+t),mx=l>=ECO_MAX,c=ecoCost(l),h=mx?'İKMAL MAKS<small>'+rateLabel(t)+'</small>':'İKMAL SV'+(l+1)+'<small>'+c+' ⚡ · Hız +</small>';if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}const dis=mx||B.en[t]<c||B.ended;if(b.disabled!==dis)b.disabled=dis;b.classList.toggle('ready',!dis);b.classList.toggle('max',mx);const fp=mx?100:Math.round(Math.min(1,B.en[t]/c)*100);if(b._f!==fp){b._f=fp;b.style.setProperty('--f',fp+'%');}}
-for(const t of [0,1]){const e=B.en[t];$('eb'+t).style.width=(e/ECAP*100)+'%';$('et'+t).textContent=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+e+' / '+ECAP;
-B.btns[t].forEach(b=>{const cost=b.dataset.k?types[b.dataset.k].cost:TERR[b.dataset.tk].cost,f=b.dataset.tk&&B.tLeft[t]<=0?0:Math.min(1,e/cost),ok=f>=1&&!B.ended,cut=Math.round((1-f)*100);
-if(b._cut!==cut){b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',cut===0||cut===100?0:1);}
+for(const t of [0,1]){const e=B.en[t],visualEnergy=Math.min(ECAP,e+(B.enFrac?.[t]||0));$('eb'+t).style.width=(e/ECAP*100)+'%';$('et'+t).textContent=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+e+' / '+ECAP;
+B.btns[t].forEach(b=>{const cost=b.dataset.k?types[b.dataset.k].cost:TERR[b.dataset.tk].cost,used=!!b.dataset.tk&&B.tLeft[t]<=0,ok=!used&&e>=cost&&!B.ended,f=used?0:Math.min(1,visualEnergy/cost),cut=Math.round((1-f)*10000)/100;
+// Fractional energy is visual only. Snap on spending, on first paint and when ready.
+if(b._cut!==cut){b.classList.toggle('charge-snap',b._cut==null||cut>b._cut||cut===0);b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',cut===0||cut===100?0:1);}
 if(b._ok!==ok){if(ok&&b._ok===false){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}b._ok=ok;b.classList.toggle('ready',ok);b.classList.toggle('low',!ok);b.setAttribute('aria-disabled',!ok);}
 b.classList.toggle('over',B.ended);});}
 }
