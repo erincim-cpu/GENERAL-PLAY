@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Generaller Savaşı — v8.18</title>
+<title>GENERAL — V6.5 Karargâh</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -76,51 +76,59 @@ body{display:flex;justify-content:center}
 #g .stars .off{color:#5a5240}
 </style>
 
-<div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · v8.18</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="v2MenuBtn" type="button" aria-label="Grafik ayarları" aria-controls="v2Panel" aria-expanded="false">Grafik</button><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
+<div class="top"><div class="logo st" id="logo">GENERALLER SAVAŞI<small>1918 – 1944 · V6.5</small></div><div class="wallet"><span>🪙 <i id="gold">0</i></span><span>🎖️ <i id="gems">0</i></span><span>⭐ <i id="starsTop">0</i></span><button id="v2MenuBtn" type="button" aria-label="Grafik ayarları" aria-controls="v2Panel" aria-expanded="false">Grafik</button><button id="sndBtn" aria-label="Ses ayarı">🔊</button></div></div>
 <button id="suTab" style="display:none" aria-label="Süper kullanıcı paneli">SU</button><div id="suPanel" aria-label="Süper kullanıcı"></div>
-<div id="v2Panel" hidden><b class="st">V5.1 / SPRITE PAKETİ</b><p id="sp3UserStatus" role="status">Yeni sprite paketi: yüklenmedi.</p><label for="sp3UserFile">General sprite paketi (.json)</label><input id="sp3UserFile" type="file" accept=".json,application/json"><button id="sp3UserReset" type="button">Yeni sprite paketini kaldır</button><hr><b class="st">V5.0 / V2 GRAFİK MOTORU</b><p id="v4AutoStatus">Otomatik V4 hazırlanıyor…</p><div class="v2actions"><button type="button" id="v4AutoOn">V5.0 otomatik aç</button><button type="button" id="v4AutoOff">V2 / V1 geri dön</button><button type="button" id="v4CacheReset">V4 yerel kayıtlarını temizle</button></div><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">16 birlikli V2 ZIP paketi veya eski piyade paketi</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" onclick="window.open('assets/asset-studio.html?v=50','_blank','noopener')">Asset Studio V5.0</button><button type="button" id="v2Close">Kapat</button></div><label for="v4Files">V4 geçici birlik testi (Studio ZIP)</label><input type="file" id="v4Files" accept=".zip"><button type="button" id="v4Off" disabled>V4 testi kapat</button><p>V4 testi yalnızca bu oturumda geçerlidir; kayıtlı V2 grafikleri değişmez.</p></div>
+<div id="v2Panel" hidden><b class="st">V6.5 / GRAFİK PAKETİ</b><p id="sp3UserStatus" role="status">Varsayılan grafik paketi hazırlanıyor…</p><label for="sp3UserFile">V6.4 karargâh + birlik paketi (.json)</label><input id="sp3UserFile" type="file" accept=".json,application/json"><button id="sp3UserReset" type="button">Varsayılan pakete dön</button><hr><b class="st">V5.0 / V2 GRAFİK MOTORU</b><p id="v4AutoStatus">Otomatik V4 hazırlanıyor…</p><div class="v2actions"><button type="button" id="v4AutoOn">V5.0 otomatik aç</button><button type="button" id="v4AutoOff">V2 / V1 geri dön</button><button type="button" id="v4CacheReset">V4 yerel kayıtlarını temizle</button></div><p id="v2Status">Grafik test motoru hazırlanıyor…</p><label for="v2Files">16 birlikli V2 ZIP paketi veya eski piyade paketi</label><input type="file" id="v2Files" accept=".zip,.webp" multiple><div class="v2actions"><button type="button" id="v2Toggle" disabled>V2 grafiğe geç</button><button type="button" onclick="window.open('assets/asset-studio.html?v=50','_blank','noopener')">Asset Studio V5.0</button><button type="button" id="v2Close">Kapat</button></div><label for="v4Files">V4 geçici birlik testi (Studio ZIP)</label><input type="file" id="v4Files" accept=".zip"><button type="button" id="v4Off" disabled>V4 testi kapat</button><p>V4 testi yalnızca bu oturumda geçerlidir; kayıtlı V2 grafikleri değişmez.</p></div>
 <div id="sndPanel"><b class="st">SES</b><label>Efektler <input type="range" id="sndFx" min="0" max="1" step=".05"></label><label>Müzik <input type="range" id="sndMu" min="0" max="1" step=".05"></label><small class="muted">En sola çekmek kapatır.</small></div>
 
 <div class="pages">
 
-<section class="page active" data-page="home">
-<div class="hero">
-<svg viewBox="0 0 560 260" preserveAspectRatio="xMidYMid slice" aria-label="Cephe karargâhı">
-<defs>
-<linearGradient id="hsky" x2="0" y2="1"><stop stop-color="#a99670"/><stop offset=".7" stop-color="#e3d2a6"/></linearGradient>
-<linearGradient id="hgr" x2="0" y2="1"><stop stop-color="#77704c"/><stop offset="1" stop-color="#3e3a27"/></linearGradient>
-<linearGradient id="hcon" x2="0" y2="1"><stop stop-color="#a39e8f"/><stop offset="1" stop-color="#6c685c"/></linearGradient>
-</defs>
-<rect width="560" height="260" fill="url(#hsky)"/>
-<circle cx="430" cy="72" r="46" fill="#f2e5bf" opacity=".55"/>
-<path d="M0 150h30v-22h14v-18h10v18h22v-30l8-14 8 14v30h26v-16h18v16h20l10-20 6 20h40v-26h22v26h60v-12h30v-20h12v20h50v-34l6-8 6 8v34h40v-18h24v18h40v-28h16v28h22V190H0Z" fill="#9b8d67" opacity=".85"/>
-<path d="M0 170Q140 140 280 168T560 160V260H0Z" fill="url(#hgr)"/>
-<g fill="#3c3828" opacity=".55"><ellipse cx="90" cy="214" rx="26" ry="6"/><ellipse cx="470" cy="226" rx="30" ry="7"/><ellipse cx="300" cy="244" rx="22" ry="5"/></g>
-<g fill="#4a4636"><path d="M70 58h44l6 4-6 4H70l-10-8z"/><rect x="78" y="48" width="30" height="3" rx="1"/><rect x="78" y="66" width="30" height="3" rx="1"/><path d="M84 51v15M102 51v15" stroke="#4a4636" stroke-width="1.5"/><path d="M60 58l-6-9h6z"/></g>
-<g fill="#3f3c2e"><path d="M360 40q20-5 48 0l8 3-8 3q-28 4-48 0l-12 0 -8-8h8z"/><path d="M378 43l-16 10h10l18-8z"/></g>
-<g>
-<path d="M190 200V132l90-26 90 26v68z" fill="url(#hcon)" stroke="#4a473e" stroke-width="3"/>
-<path d="M190 132l90-26 90 26-90 18z" fill="#b5b0a1" stroke="#4a473e" stroke-width="3"/>
-<rect x="215" y="160" width="40" height="8" fill="#26241c"/><rect x="305" y="160" width="40" height="8" fill="#26241c"/>
-<path d="M262 200v-34h36v34" fill="#2b2920" stroke="#c9b48a" stroke-width="3"/>
-<path d="M300 108V40" stroke="#2c2a21" stroke-width="2"/><path d="M294 52h12M296 64h8" stroke="#2c2a21" stroke-width="1.5"/>
-<path d="M252 116V56" stroke="#3a3326" stroke-width="3"/><path d="M254 58q16-4 30 2t28-2v24q-14 6-28 0t-30 2z" fill="#a8473a"/>
-</g>
-<g fill="#ad9d6c" stroke="#6a5f3f" stroke-width="1.5">
-<rect x="150" y="196" width="26" height="12" rx="6"/><rect x="176" y="196" width="26" height="12" rx="6"/><rect x="202" y="196" width="26" height="12" rx="6"/><rect x="332" y="196" width="26" height="12" rx="6"/><rect x="358" y="196" width="26" height="12" rx="6"/><rect x="384" y="196" width="26" height="12" rx="6"/>
-<rect x="163" y="185" width="26" height="12" rx="6"/><rect x="189" y="185" width="26" height="12" rx="6"/><rect x="345" y="185" width="26" height="12" rx="6"/><rect x="371" y="185" width="26" height="12" rx="6"/>
-</g>
-<g fill="#35332a"><path d="M410 222h104l8-10-8-8H408l-8 8z"/><path d="M416 204l6-14h78l8 14z"/><path d="M446 190l4-12h30l4 12z"/><rect x="482" y="181" width="44" height="4"/></g>
-<g stroke="#35332a" fill="none"><circle cx="70" cy="214" r="15" stroke-width="3"/><path d="M70 199v30M55 214h30M60 204l20 20M80 204l-20 20" stroke-width="1.5"/><path d="M70 212l54-22" stroke-width="6"/><path d="M70 214l-40 14" stroke-width="5"/></g>
-<g stroke="#2b2820" stroke-width="1.6" fill="none"><path d="M0 244l18-8 18 8 18-8 18 8 18-8 18 8 18-8 18 8 18-8 18 8"/><path d="M380 246l18-8 18 8 18-8 18 8 18-8 18 8 18-8 18 8 18-8"/><path d="M18 232v18M90 232v18M162 232v18M416 234v18M488 234v18M556 234v18" stroke-width="3"/></g>
-</svg>
-<div class="tag" style="top:9px;left:9px">KOMUTAN · <b id="eraName" style="color:#e3c47e">1918</b></div>
-<div class="tag st" style="bottom:10px;right:10px">KARARGÂH</div>
-</div>
-<div class="tile"><div class="row"><div><b>Sefer ilerlemesi</b><div class="muted" id="campInfo"></div></div><b class="stars" id="starHome"></b></div><div class="bar"><i id="campBar"></i></div></div>
-<div class="tile" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:6px"><div class="row"><b>Desten</b><button data-go="cards" style="padding:5px 9px;font-size:10px">DÜZENLE</button></div><div id="homeDeck" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;align-content:start"></div></div>
-<button class="brass st" id="continue" style="font-size:17px;padding:13px">SEFERE DEVAM</button>
-<div class="stats"><button class="stat" id="daily">Günlük erzak<b id="dailyTxt">Hazır</b></button><div class="stat">Ordu gücü<b id="homePower">0</b></div><div class="stat">Zafer<b id="homeWins">0</b></div></div>
+<section class="page active" data-page="home"><style>
+#g [data-page=home].active{padding:8px;gap:6px;overflow:hidden}
+#g .hqhero{flex:1 1 100px;min-height:52px;max-height:200px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #a18a53;border-radius:7px;background:radial-gradient(ellipse at 70% 0%,#776345,#27291f 65%);box-shadow:inset 0 0 20px #000a}
+#g .hqhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:sepia(.25) brightness(.77)}
+#g .hqhero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#12150fe0,#12150f18 80%),linear-gradient(0deg,#12150fc9,transparent 65%);z-index:-1}
+#g .hqhero .hqbrand{position:absolute;left:12px;bottom:9px;color:#f5dc9b;font-size:clamp(23px,7vw,36px);text-shadow:0 2px 4px #000;line-height:1}
+#g .hqhero small{display:block;font:700 10px system-ui;letter-spacing:1.2px;margin-top:5px;color:#e7dcc0}
+#g .hqcaption{font-size:10px;color:#dfc992;text-align:center;letter-spacing:1px;font-weight:800}
+#g .hqeras{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:none}
+#g .hqeras button{font-size:11px;padding:6px 2px;border-radius:5px;background:linear-gradient(#393b33,#24261f);line-height:1.1;color:#d0c5aa}
+#g .hqeras button{position:relative;isolation:isolate;overflow:hidden;min-height:52px}
+#g .hqeras button:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(0deg,#14150fe8,#14150f25),var(--hqart,none);background-size:cover;background-position:center}
+#g .hqeras button:disabled{opacity:.72}
+#g .hqeras button.on{box-shadow:inset 0 0 0 1px #ddbc75,0 0 9px #b68a4d66}
+#g .hqhero{max-height:230px}
+#g .hqhero img{filter:brightness(.91)}
+#g .hqact button:before{background-image:linear-gradient(90deg,#14170fd9,#14170f30),var(--hqart,none);background-position:center right}
+#g .hqfile{background:linear-gradient(110deg,#413b29,#28291f);border-color:#9c8450}
+#g .hqeras button small{display:block;font-size:9px;font-weight:500;margin-top:4px}
+#g .hqeras .on{background:linear-gradient(#78613a,#423b24);border-color:#efcf82;box-shadow:inset 0 0 0 1px #ab8542;color:#fff0c3}
+#g .hqact{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#g .hqact button{position:relative;isolation:isolate;overflow:hidden;min-height:46px;text-align:left;padding:8px 10px;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff12,0 2px 4px #0008}
+#g .hqact button:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,#14170fed,#14170f77),var(--hqart,none);background-size:cover;background-position:center}
+#g .hqact #continue{grid-column:1/-1;color:#ffe3a2;font-size:clamp(12px,4vw,17px);min-height:40px}
+#g .hqact #hqAI{border-color:#8b9c72;background:#37472e}
+#g .hqact #hqPVP{border-color:#a77a60;background:#623a2d}
+#g .hqact b{display:block;font-size:15px;color:#f3d9a0}
+#g .hqact small{display:block;font-size:10px;font-weight:500;color:#e1d8c0;margin-top:2px}
+#g .hqfile{padding:6px 8px;border-radius:6px;flex:none;overflow:hidden}
+#g .hqfile #campInfo{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#g .hqfile .bar{height:5px;margin-top:4px}
+#g .hqdeck{display:none!important}
+#g .hqstats .stat{padding:5px;font-size:9px}
+#g .hqstats .stat b{font-size:12px}
+#g .bottom{gap:3px;padding:4px;background:linear-gradient(#33352b,#171914)}
+#g .bottom button{border:1px solid #706247;border-radius:5px;background:linear-gradient(#383b32,#25271e)}
+#g .bottom button.active{background:linear-gradient(#79633b,#46391e);border-color:#e9c77b;color:#ffe7ad}
+@media(max-height:620px){#g .hqhero{min-height:42px}#g .hqstats{display:none}#g .hqact button{min-height:38px;padding:5px 7px}#g .hqact #continue{min-height:34px}#g [data-page=home].active{gap:4px;padding:5px}}
+</style>
+<div class="hqhero"><img id="hqScene" alt=""><div class="hqbrand st">GENERAL<small>1918–1944 · KARARGÂH · <span id="eraName">1918</span></small></div></div>
+<div class="hqcaption">SAVAŞ DÖNEMİ</div>
+<div class="hqeras"><button id="hq1800" disabled>1800–1914<small>Yakında</small></button><button class="on" aria-current="true" id="hqEra">1918–1944<small>Aktif dönem</small></button><button id="hq1945" disabled>1945–1991<small>Yakında</small></button></div>
+<div class="hqact"><button class="brass st" id="continue">SEFERE DEVAM</button><button id="hqAI"><b class="st">AI SAVAŞI</b><small>Bilgisayara karşı</small></button><button id="hqPVP"><b class="st">PvP SAVAŞI</b><small>Aynı cihazda 2 oyuncu</small></button></div>
+<div class="tile hqfile"><div class="row"><div style="min-width:0;flex:1"><b class="st" style="font-size:11px;color:#e3c47e">OPERASYON DOSYASI</b><div class="muted" id="campInfo"></div></div><b class="stars" id="starHome"></b></div><div class="bar"><i id="campBar"></i></div></div>
+<div class="hqdeck" id="homeDeck"></div><div class="hqquick"><button data-go="modes">Savaş modları</button><button data-go="quests" id="hqOrders">Emirler</button></div>
+<div class="stats hqstats"><button class="stat" id="daily">Günlük erzak<b id="dailyTxt">Hazır</b></button><div class="stat">Ordu gücü<b id="homePower">0</b></div><div class="stat">Zafer<b id="homeWins">0</b></div></div>
 </section>
 
 <section class="page" data-page="modes">
@@ -314,7 +322,30 @@ body{display:flex;justify-content:center}
 <div class="result" id="result"><div class="box"><h2 class="st" id="resTitle"></h2><div class="bigstars stars" id="resStars"></div><p class="muted" id="resText" style="font-size:13px"></p><div class="mode"><button class="brass" id="resMain"></button><button id="resAlt"></button></div></div></div>
 </section>
 
-<section class="page" data-page="cards">
+<section class="page" data-page="cards"><style>
+#g .hqquick{display:flex;gap:5px;flex:none}#g .hqquick button{flex:1;padding:4px;font-size:10px}
+#g .page[data-page=cards],#g .page[data-page=upgrade],#g .page[data-page=shop],#g .page[data-page=league]{padding:8px;gap:8px;background:radial-gradient(ellipse at 50% 0,#34382a,#171a15 70%)}
+#g .h65title{font-size:18px;color:#e6c88b;text-align:center;letter-spacing:1px;padding:8px 4px;background:linear-gradient(#454536,#27291f);border:1px solid #9e8554;border-radius:5px;box-shadow:inset 0 0 0 2px #1e2019,0 2px 6px #0007;flex:none}
+#g .h65filters{display:flex;gap:4px;flex:none}#g .h65filters button{flex:1;font-size:10px;padding:6px 2px}#g .h65filters .on{background:linear-gradient(#ad8a47,#6e5229);color:#fff0be;border-color:#e6c98b}
+#g .h65unit{display:flex;flex-direction:column;gap:5px;padding:5px;background:linear-gradient(145deg,#444638,#24271f);border:1px solid #9a8250;border-radius:6px;text-align:left}
+#g .h65unit img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:3px;background:#26281f}
+#g .h65unit b{font-size:12px;color:#f0d9a5}#g .h65unit small{font-size:10px;color:#c3bea6}
+#g .h65unit.locked img{filter:grayscale(.85) brightness(.72)}
+#g .h65unit.on{border-color:#eacc80;box-shadow:0 0 0 1px #eacc80 inset}
+#g .h65grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-content:start}
+#g .h65detail{flex:1;min-height:0;overflow:auto}#g .h65detail .card{margin:0}
+#g .h65detail .card img{max-height:150px;object-fit:contain}
+#g .h65rank{text-align:center;padding:16px 8px;background:radial-gradient(ellipse at 50% 20%,#67522e,#2a2a20 65%);border:1px solid #ad8d55;border-radius:8px}
+#g .h65rank .crest{font-size:50px;color:#e5b969;text-shadow:0 3px 2px #000}
+#g .h65rank .bar{margin-top:10px}
+#g .h65statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#g .h65statgrid .tile{text-align:center;font-size:11px}#g .h65statgrid b{display:block;font-size:21px;color:#eed093}
+#g .h65shophead{position:relative;overflow:hidden;min-height:80px;isolation:isolate;display:flex;flex-direction:column;justify-content:end}
+#g .h65shophead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#g .h65shophead:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#181a14,#181a1430);z-index:-1}
+#g .bottom button{font-size:9px}
+@media(max-height:620px){#g .h65title{font-size:15px;padding:4px}#g .hqquick button{padding:3px}}
+</style>
 <style>
 #g .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #g .card{padding:7px;background:linear-gradient(145deg,#45432f,#26251b);border:1px solid #9a8150;border-radius:10px;display:flex;flex-direction:column;gap:4px}
@@ -338,13 +369,25 @@ body{display:flex;justify-content:center}
 #g .card .btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:auto}
 #g .card .btns button{padding:6px 2px;font-size:10px}
 </style>
-<div class="row"><h3 class="st">ORDU KARTLARI</h3><span class="muted">Deste <b id="deckCount">0/5</b> · 🪙 <b id="cardGold">0</b></span></div>
-<div class="scroll"><div id="collection"></div>
+<div class="h65title st">ORDU</div><div class="row"><span class="muted">Deste <b id="deckCount">0/5</b> · 🪙 <b id="cardGold">0</b></span><button id="h65Legacy" style="padding:4px;font-size:10px">Ayrıntılı liste</button></div>
+<div class="h65filters" id="h65Filters"><button class="on" data-class="all">Tümü</button><button data-class="inf">Piyade</button><button data-class="arm">Zırhlı</button><button data-class="art">Topçu</button><button data-class="air">Hava</button></div>
+<div class="scroll" id="h65Army"><div class="h65grid" id="h65Grid"></div><button id="h65Terrain" style="width:100%;margin-top:8px">Arazi kartları ve ayrıntılı liste</button></div>
+<div class="scroll" id="h65LegacyList" hidden style="display:none"><div id="collection"></div>
 <div class="tile" style="margin-top:10px"><b>Kurallar</b><p class="muted" style="margin:6px 0 0">Sefer 100 bölümdür: 10 cephe, 1918'den 1944'e. Oyun piyade ve makineliyle başlar; yeni kartlar 18. bölüme kadar her 3 bölümde bir (3, 6, 9, 12, 15, 18; Tanksavar 8. bölümde), sis kartı 20. bölümde satın almaya açılır ve altınla alınır (Levazım ya da bu sayfa). Rakip döneme göre modernleşir: 1918 cepheleri seviye 1–10, 1930'lar 11–20, 1940'lar 21–30; sefer altını rakip seviyesiyle büyür (ilk zafer seviye × 220, tekrar seviye × 60). Her seviye can ve hasarı %12 artırır (en çok 30). Birlikler üç kademede modernleşir: 1–10 Kademe I (1918), 11–20 Kademe II (1930'lar), 21–30 Kademe III (1940'lar); kademe atlayınca can ve hasar bir kerede ×1,25 artar. Modernleştirme (10→11, 20→21) altına ek olarak 100 ve 250 madalya ister. Kartlar dört sınıftır: Piyade, Zırhlı, Topçu, Hava. Her kartın Zırhı ve Delmesi (0–3) vardır: hedefin zırhı silahın delmesini 1 aşarsa hasar ×0,4, 2 aşarsa ×0,2, 3 aşarsa ×0,1 olur. Piyadenin zırhı yoktur; zırhlı araç 1, hafif tank 2, orta tank 3. Top, tanksavar, orta tank ve bomba her şeyi deler. Her kartın bir pasif özel gücü ve bir zayıf yönü vardır (Kartlar sayfası): ör. süvarinin ilk vuruşu ×3, sahra topu 15 m içine ateş edemez, makineli vurduğu piyadeyi yavaşlatır. Alan hasarı çevredeki düşmanlara %60 işler. Savaşta İKMAL düğmesi enerji üretimini saniyede +1 artırır (en çok 5 seviye, 3'ten 7'ye); bedeli 50, 90, 130, 170 enerji. Yerel PvP'de herkes seviye 1 oynar. Destenin 6. kartı bir arazi kartıdır ve her savaşta 3 kez kullanılır; yalnızca rakibi etkiler, aynı anda en çok 2 arazi kurulur. Birlikler hedefe kilitlenir: menzilindeki bir düşmana ateş etmeye başlayan birlik, o düşman ölene ya da menzilinden çıkana kadar yalnızca ona ateş eder; daha yakın biri gelse de hedef değiştirmez. Ölçek: 1 kare = 10 m; haritaların karargâhlar arası uzunluğu farklıdır (Çamurlu 110 m, Kırsal 130, Karlı 145, Çöl 160) ve yol aralıkları da değişir. Hedef mantığı (Clash Royale gibi): her kartın Konumu (Yer/Hava), Hedefi (Yer · Yer + Hava · Yalnız karargâh) ve Etkisi (Tekli/Alan) kartta yazar. Havadaki birlikleri yalnız havaya da ateş edenler vurur: Piyade, Makineli, Zırhlı Araç, Uçaksavar (havaya ×2), Avcı Uçağı ve karargâhlar. Avcı Uçağı (14. bölüm), Zeplin (17. bölüm, yalnız karargâha gider, düşerken bomba bırakır) ve Ağır Tank (36. bölüm, yalnız karargâha yürür). Yeni kartlar: Taarruz Piyadesi (5. bölüm, makineliye dalar; tel ve makineli ateşi onu yavaşlatmaz), Havan (11. bölüm, siper kırıcı, yayaya ×1,3), Tanksavar Topu (21. bölüm, tankları 45 m'den avlar), Uçaksavar (24. bölüm, 45 m çevresine düşen bombanın hasarını %65 azaltır). Nehir yalnızca üç geçitten aşılır: kuzey ve orta köprü ile güney sığ geçidi (geçitte hız %60). Kartın üstündeki K / O / G düğmeleri yeni birliklerin şeridini seçer. Birlikler yalnız kendi şeridindeki düşmanı kovalar; şeritler 3,5 kare arayla uzanır ve ancak karargâhların 2,5 kare önünde birleşir. Başka şeritteki düşmana yalnız menzili yeten ateş eder: sahra topu (5,5) komşu şeride yetişir, diğerleri yetişmez. Karargâhlar menzillerine (3,2) giren rakibe kendileri ateş eder: 1,2 saniyede bir 14 hasar; delmesi 1 (zırhlı araca tam, tanklara az işler). Sahra topu bu menzilin dışından vurabilir.</p></div></div>
 </section>
 
-<section class="page" data-page="shop" style="overflow-y:auto">
-<h3 class="st">LEVAZIM</h3>
+<section class="page" data-page="upgrade">
+<div class="h65title st">GÜÇLENDİR</div><div class="row"><label for="h65Select" class="muted">Birlik seç</label><select id="h65Select" style="background:#272a20;color:#efe6cc;border:1px solid #9a8250;border-radius:5px;padding:7px;max-width:70%"></select></div>
+<div id="h65Upgrade" class="h65detail"></div><button data-go="cards">← Orduya dön</button>
+</section>
+<section class="page" data-page="league">
+<div class="h65title st">ASKERÎ KARİYER</div>
+<div class="scroll" style="display:flex;flex-direction:column;gap:8px">
+<div class="h65rank"><div class="crest">★</div><h3 class="st" id="h65Rank">Er</h3><div class="muted">Yerel sefer puanı</div><b id="h65Score">0</b><div class="bar"><i id="h65RankBar"></i></div><div class="muted" id="h65Next"></div></div>
+<div class="h65statgrid"><div class="tile">Zafer<b id="h65Wins">0</b></div><div class="tile">Sefer yıldızı<b id="h65Stars">0</b></div><div class="tile">Tamamlanan bölüm<b id="h65Cleared">0</b></div><div class="tile">Yükseltme<b id="h65Upgrades">0</b></div></div>
+<div class="tile muted">Puan = sefer yıldızı × 10. Bu kariyer ekranı yerel kayıtlarını gösterir; çevrimiçi sıralama ve lig ödülleri henüz etkin değildir.</div><button data-go="quests">Emirler ve görev ödülleri ›</button></div>
+</section><section class="page" data-page="shop" style="overflow-y:auto">
+<div class="h65title st">MAĞAZA</div><div class="tile h65shophead"><img id="h65ShopArt" alt=""><b class="st" style="color:#f2d493">KARARGÂH LEVAZIMI</b><small>Birlikler · Erzak · İkmal</small></div>
 <b style="font-size:12px;color:#e3c47e">YENİ TEKNOLOJİ</b><div id="shopTech" style="display:flex;flex-direction:column;gap:8px"></div>
 <b style="font-size:12px;color:#e3c47e">İKMAL</b>
 <div class="tile row"><div>500 Altın<div class="muted">Yükseltmeler için kaynak</div></div><button data-shop="gold">50 🎖️</button></div>
@@ -369,7 +412,7 @@ body{display:flex;justify-content:center}
 </section>
 </div>
 
-<div class="bottom"><button class="active" data-tab="home"><b>⛺</b>Karargâh</button><button data-tab="modes"><b>⚔️</b>Savaş</button><button data-tab="cards"><b>🃏</b>Kartlar</button><button data-tab="shop"><b>📦</b>Levazım</button><button data-tab="quests"><b>📜</b>Emirler</button></div>
+<div class="bottom"><button class="active" data-tab="home"><b>⌂</b>Ana</button><button data-tab="cards"><b>⛨</b>Ordu</button><button data-tab="upgrade"><b>⇈</b>Güçlendir</button><button data-tab="shop"><b>▣</b>Mağaza</button><button data-tab="league"><b>★</b>Lig</button></div>
 <div class="toast" id="toast" role="status"></div>
 </div>
 
@@ -550,8 +593,30 @@ function installGeneratedRifle(){
 }
 const userSP3Keys=new Set(), userSP3Defaults={}, userSP3Storage='general_user_sp3_v1';
 function userSP3Status(msg){const el=document.getElementById('sp3UserStatus');if(el)el.textContent=msg;}
+const hqImageKeys=['hero','era1800','era1918','era1945','campaign','ai','pvp'];
+async function hqValidate(ui){
+ if(ui==null)return null;
+ if(ui.format!=='general-hq-v1'||!ui.images||typeof ui.images!=='object')throw Error('Karargâh paketi geçersiz');
+ const entries=await Promise.all(hqImageKeys.map(k=>new Promise((resolve,reject)=>{
+  const src=ui.images[k];
+  if(typeof src!=='string'||src.length>400000||!/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(src)){reject(Error('Karargâh görseli geçersiz: '+k));return;}
+  const im=new Image();im.onload=()=>im.width>0&&im.height>0&&im.width<=2048&&im.height<=2048?resolve([k,src]):reject(Error('Karargâh görsel boyutu: '+k));im.onerror=()=>reject(Error('Karargâh görseli açılamadı: '+k));im.src=src;
+ })));
+ return Object.fromEntries(entries);
+}
+function hqApply(images){
+ window.__generalHQ=images;const shop=document.getElementById('h65ShopArt');if(shop&&(images?.hero||window.__hqFallback?.hero))shop.src=images?.hero||window.__hqFallback.hero;
+ const scene=document.getElementById('hqScene');
+ if(scene&& (images?.hero||window.__hqFallback?.hero))scene.src=images?.hero||window.__hqFallback.hero;
+ for(const [id,k] of [['hq1800','era1800'],['hqEra','era1918'],['hq1945','era1945'],['continue','campaign'],['hqAI','ai'],['hqPVP','pvp']]){
+  const el=document.getElementById(id),src=images?.[k]||window.__hqFallback?.[k];
+  if(el){if(src)el.style.setProperty('--hqart','url("'+src+'")');else el.style.removeProperty('--hqart');}
+ }
+ for(const [id,k] of [['mCampImg','campaign'],['mPvpImg','pvp']]){const el=document.getElementById(id),src=images?.[k]||window.__hqFallback?.[k];if(el&&src)el.src=src;}
+}
 async function userSP3Apply(pack){
  if(!pack||pack.format!=='general-sp3-v1'||!pack.atlases||typeof pack.atlases!=='object')throw Error('Geçersiz sprite paketi');
+ const hq=await hqValidate(pack.ui);
  const entries=Object.entries(pack.atlases);
  if(!entries.length||entries.length>17)throw Error('Paket birim sayısı hatalı');
  const ready=await Promise.all(entries.map(([key,src])=>new Promise((resolve,reject)=>{
@@ -559,14 +624,35 @@ async function userSP3Apply(pack){
   const im=new Image();im.onload=()=>{if(im.width!==512||im.height!==640){reject(Error('Atlas boyutu 512×640 olmalı: '+key));return;}resolve([key,[im,sp3Red(im)]]);};im.onerror=()=>reject(Error('Atlas açılamadı: '+key));im.src=src;
  })));
  userSP3Clear();for(const [key,images] of ready){userSP3Defaults[key]=SP3I[key];SP3I[key]=images;userSP3Keys.add(key);}
- userSP3Status('Yeni sprite paketi etkin: '+ready.length+'/17 birim · '+ready.length*20+' kare.');
+ hqApply(hq);
+ userSP3Status('Yeni sprite paketi etkin: '+ready.length+'/17 birim · '+ready.length*20+' kare.'+(hq?' · 7 karargâh görseli etkin.':''));
 }
-function userSP3Clear(){for(const key of userSP3Keys){if(userSP3Defaults[key])SP3I[key]=userSP3Defaults[key];else delete SP3I[key];}userSP3Keys.clear();}
+function userSP3Clear(){for(const key of userSP3Keys){if(userSP3Defaults[key])SP3I[key]=userSP3Defaults[key];else delete SP3I[key];}userSP3Keys.clear();hqApply(null);}
+let defaultGraphicsPromise=null;
+function defaultGraphics(){
+ if(!defaultGraphicsPromise)defaultGraphicsPromise=(async()=>{
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000);
+  try{const res=await fetch('assets/general-v64-graphics-pack.json?v=65',{signal:ac.signal});if(!res.ok)throw Error('HTTP '+res.status);const raw=await res.text();if(raw.length>4500000)throw Error('Paket çok büyük');return JSON.parse(raw);}
+  finally{clearTimeout(timer);}
+ })().catch(e=>{defaultGraphicsPromise=null;throw e;});
+ return defaultGraphicsPromise;
+}
+async function loadDefaultGraphics(){await userSP3Apply(await defaultGraphics());}
 async function userSP3Init(){
  const input=document.getElementById('sp3UserFile'),reset=document.getElementById('sp3UserReset');
- if(input)input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;try{if(file.size>4500000)throw Error('Paket çok büyük');const raw=await file.text();await userSP3Apply(JSON.parse(raw));try{localStorage.setItem(userSP3Storage,raw);}catch(_){userSP3Status('Paket etkin; cihazda kalıcı kayıt yapılamadı.');}}catch(e){userSP3Status('Paket yüklenemedi: '+e.message);}finally{input.value='';}});
- if(reset)reset.addEventListener('click',()=>{userSP3Clear();try{localStorage.removeItem(userSP3Storage);}catch(_){}userSP3Status('Yeni sprite paketi kaldırıldı.');});
- try{const raw=localStorage.getItem(userSP3Storage);if(raw)await userSP3Apply(JSON.parse(raw));}catch(e){userSP3Status('Kayıtlı paket açılamadı: '+e.message);}
+ if(input)input.disabled=true;if(reset)reset.disabled=true;
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(userSP3Storage)||'null');}catch(_){}
+ try{
+  if(saved?.ui&&Object.keys(saved.atlases||{}).length===17){
+   try{await userSP3Apply(saved);}catch(_){await loadDefaultGraphics();}
+  }else await loadDefaultGraphics();
+ }catch(e){
+  try{if(saved)await userSP3Apply(saved);else throw e;}
+  catch(_){userSP3Status('Varsayılan grafik paketi açılamadı. Eski grafikler kullanılacak. Grafik menüsünden tekrar deneyebilirsin.');}
+ }
+ if(input){input.disabled=false;input.addEventListener('change',async()=>{const file=input.files&&input.files[0];if(!file)return;input.disabled=true;if(reset)reset.disabled=true;try{if(file.size>4500000)throw Error('Paket çok büyük');const raw=await file.text();await userSP3Apply(JSON.parse(raw));try{localStorage.setItem(userSP3Storage,raw);}catch(_){userSP3Status('Paket etkin; cihazda kalıcı kayıt yapılamadı.');}}catch(e){userSP3Status('Paket yüklenemedi: '+e.message);}finally{input.value='';input.disabled=false;if(reset)reset.disabled=false;}});}
+ if(reset){reset.disabled=false;reset.addEventListener('click',async()=>{reset.disabled=true;if(input)input.disabled=true;try{await loadDefaultGraphics();try{localStorage.removeItem(userSP3Storage);}catch(_){}}catch(e){userSP3Status('Varsayılan paket açılamadı: '+e.message);}finally{reset.disabled=false;if(input)input.disabled=false;}});}
 }
 window.__shReady=Promise.all([window.__shReady,sp3Load()]).then(generalInstallAtlas).then(installGeneratedRifle).then(userSP3Init);
 </script>
@@ -975,7 +1061,7 @@ const h=`<b class="qh">GÜNLÜK EMİRLER <span class="muted">· yenilenmeye ${le
 if(el._h!==h){el._h=h;el.innerHTML=h;el.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{const[a,c]=b.dataset.claim.split(':');claim(a,c);});}
 return its.filter(x=>x.ok).length;}
 function toast(s){if(B&&B.sim)return;const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200);}
-function page(n){AU.music(n==='battle'?'battle':'menu');if(n!=='camp')$('brief').classList.remove('show');pages.forEach(x=>x.classList.toggle('active',x.dataset.page===n));root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===n||(n==='camp'&&b.dataset.tab==='modes')));root.classList.toggle('inbattle',n==='battle');if(n==='modes')deckInfo();if(n==='quests')refresh();if(n==='camp')makeLevels();}
+function page(n){AU.music(n==='battle'?'battle':'menu');if(n!=='camp')$('brief').classList.remove('show');pages.forEach(x=>x.classList.toggle('active',x.dataset.page===n));root.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===n||((n==='camp'||n==='modes')&&b.dataset.tab==='home')));root.classList.toggle('inbattle',n==='battle');if(n==='modes')deckInfo();if(n==='quests')refresh();if(n==='camp')makeLevels();if(n==='cards'||n==='upgrade'||n==='league')h65Render();}
 root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>page(b.dataset.tab));
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.dataset.k&&!b.classList.contains('terr'))AU.ui('click');});
 root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>page(b.dataset.go));
@@ -988,9 +1074,9 @@ $('homeWins').textContent=S.wins;$('eraName').textContent=ERAS[curEra()].name;
 $('campInfo').textContent=done?'Sefer tamamlandı! Yıldızları toplamak için bölümleri tekrar oyna.':`Bölüm ${S.cleared+1}/${LEVELS.length} · ${LEVELS[S.cleared].ch+1}. cephe · ${LEVELS[S.cleared].n} · ${LEVELS[S.cleared].date}`;
 $('starHome').textContent='⭐ '+ts+'/'+LEVELS.length*3;$('campBar').style.width=(S.cleared/LEVELS.length*100)+'%';
 $('continue').textContent=done?'SEFER HARİTASI':'SEFERE DEVAM · BÖLÜM '+(S.cleared+1);
-{const nq=makeQuests(),qb=root.querySelector('[data-tab="quests"]');qb.innerHTML='<b>📜</b>Emirler'+(nq?' <span style="color:#e3c47e">●'+nq+'</span>':'');}
+{const nq=makeQuests(),qb=$('hqOrders');qb.innerHTML='Emirler'+(nq?' <span style="color:#e3c47e">●'+nq+'</span>':'');}
 $('dailyTxt').textContent=S.daily===today()?'✓ Alındı':'Hazır';
-$('boostTxt').textContent=S.boost;makeShopTech();const ns=forSale().length;root.querySelector('[data-tab="shop"]').innerHTML='<b>📦</b>Levazım'+(ns?' <span style="color:#e3c47e">●'+ns+'</span>':'');$('deckCount').textContent=S.deck.length+'/'+DECK;
+$('boostTxt').textContent=S.boost;makeShopTech();const ns=forSale().length;root.querySelector('[data-tab="shop"]').innerHTML='<b>📦</b>Mağaza'+(ns?' <span style="color:#e3c47e">●'+ns+'</span>':'');$('deckCount').textContent=S.deck.length+'/'+DECK;
 $('homeDeck').innerHTML=S.deck.map(k=>`<div style="text-align:center;font-size:9px;color:#d8c99c"><img src="${pimg(0,k,'_s',tierOf(S.levels[k]||1))}" alt="" style="width:100%;border-radius:6px;display:block;border:1px solid #6a5c3a">${types[k].name} · Sv ${S.levels[k]}</div>`).join('')+Array.from({length:DECK-S.deck.length},()=>`<div style="border:1px dashed #6a5c3a;border-radius:6px;aspect-ratio:3/2;display:grid;place-items:center;font-size:9px;color:#8a8066">BOŞ</div>`).join('')+`<div style="text-align:center;font-size:9px;color:#cfe5b4"><img src="${TPORT[S.tcard]}" alt="" style="width:100%;border-radius:6px;display:block;border:1px solid #8fb27a;aspect-ratio:3/2;object-fit:cover">${TERR[S.tcard].name} · ×${TUSES}</div>`;
 }
 
@@ -1449,6 +1535,9 @@ $('bGo').onclick=()=>{$('brief').classList.remove('show');begin('camp',curLvl);}
 $('bClose').onclick=()=>$('brief').classList.remove('show');
 $('continue').onclick=()=>{page('camp');if(S.cleared<LEVELS.length)openBrief(S.cleared);};
 $('pvp').onclick=()=>begin('pvp');
+$('hqPVP').onclick=()=>begin('pvp');
+$('hqAI').onclick=()=>{page('camp');openBrief(Math.min(S.cleared,LEVELS.length-1));};
+$('hqEra').onclick=()=>toast('1918–1944 · Sefer ilerledikçe yeni birlikler açılır.');
 
 /* 8.12 · kart özellikleri: çubuklar türün kendi değerinden (seviyeden bağımsız) en güçlü karta göre; sayılar seviyeli */
 const DPS=k=>types[k].rate?types[k].dmg/types[k].rate:types[k].dmg,KMAX={hp:Math.max(...ORDER.map(k=>types[k].hp)),dps:Math.max(...ORDER.map(DPS)),range:Math.max(...ORDER.map(k=>types[k].range)),spd:Math.max(...ORDER.map(k=>types[k].spd))};
@@ -1462,6 +1551,25 @@ else h+=kbar('Can',s.hp,KMAX.hp,Math.round(s.hp*m))+kbar('Ateş gücü',DPS(k),K
 h+=`<div class="kad">${s.air?'':'Zırh '+pips(s.ar,'z')+' '}Delme ${pips(s.pc,'d')}${s.splash?' · Alan '+Math.round(s.splash*M_PER)+' m':''}</div>`;
 h+=`<div class="kpas">★ <b>${s.pas}</b> · ${s.pasD}</div><div class="kgw"><span class="g">▲ ${s.good}</span><span class="w">▼ ${s.weak}</span></div>`;return h;}
 function specials(k){return '';}
+let h65Class='all',h65Selected='rifle',h65Legacy=false;
+function h65Toggle(show){h65Legacy=show;$('h65Army').style.display=show?'none':'';$('h65LegacyList').style.display=show?'block':'none';$('h65LegacyList').hidden=!show;$('h65Legacy').textContent=show?'Kart görünümü':'Ayrıntılı liste';}
+function h65Render(){
+ const grid=$('h65Grid'),select=$('h65Select');if(!grid||!select)return;
+ const ks=ORDER.filter(k=>h65Class==='all'||types[k].cls===h65Class);
+ grid.innerHTML=ks.map(k=>{const lv=S.levels[k]||1,own=open(k);return '<button class="h65unit'+(own?'':' locked')+(S.deck.includes(k)?' on':'')+'" data-unit="'+k+'"><img src="'+pimg(0,k,'',tierOf(lv))+'" alt=""><b>'+types[k].name+'</b><small>'+(own?'Seviye '+lv:'Kilitli / satın al')+'</small></button>';}).join('');
+ grid.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{h65Selected=b.dataset.unit;page('upgrade');});
+ if(!ORDER.includes(h65Selected))h65Selected=ORDER[0];
+ select.innerHTML=ORDER.map(k=>'<option value="'+k+'">'+types[k].name+(open(k)?'':' · Kilitli')+'</option>').join('');select.value=h65Selected;
+ const source=[...$('collection').querySelectorAll('.card')].find(card=>[...card.querySelectorAll('[data-up],[data-buy]')].some(b=>(b.dataset.up||b.dataset.buy)===h65Selected));
+ const panel=$('h65Upgrade');panel.replaceChildren();
+ if(source){const clone=source.cloneNode(true);panel.appendChild(clone);clone.querySelectorAll('[data-up],[data-buy],[data-deck]').forEach(b=>b.onclick=()=>{const attr=['up','buy','deck'].find(x=>b.dataset[x]!==undefined);const live=$('collection').querySelector('[data-'+attr+'="'+b.dataset[attr]+'"]');if(live&&!live.disabled)live.click();h65Render();});}
+ else panel.textContent='Birlik bilgileri hazırlanıyor.';
+ const score=totalStars()*10,ranks=[['Er',0],['Onbaşı',100],['Çavuş',300],['Teğmen',600],['Yüzbaşı',1000],['Binbaşı',1600],['Albay',2200],['General',3000]];
+ let i=0;while(i<ranks.length-1&&score>=ranks[i+1][1])i++;const next=ranks[i+1];$('h65Rank').textContent=ranks[i][0];$('h65Score').textContent=score+' puan';$('h65RankBar').style.width=(next?Math.max(0,Math.min(100,(score-ranks[i][1])/(next[1]-ranks[i][1])*100)):100)+'%';$('h65Next').textContent=next?next[0]+' · '+(next[1]-score)+' puan kaldı':'En yüksek rütbe';$('h65Wins').textContent=S.wins;$('h65Stars').textContent=totalStars();$('h65Cleared').textContent=S.cleared;$('h65Upgrades').textContent=S.upgrades;
+}
+$('h65Select').onchange=e=>{h65Selected=e.target.value;h65Render();};
+$('h65Legacy').onclick=()=>h65Toggle(!h65Legacy);$('h65Terrain').onclick=()=>h65Toggle(true);
+$('h65Filters').querySelectorAll('[data-class]').forEach(b=>b.onclick=()=>{h65Class=b.dataset.class;h65Toggle(false);$('h65Filters').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));h65Render();});
 function makeCards(){
 $('collection').innerHTML=ERAS.map((e,i)=>`<div class="eraHead st">${e.full}</div><div class="cards">`+ORDER.filter(k=>types[k].era===i).map(k=>{
 const s=types[k],lv=S.levels[k],m=mul(lv),lock=!open(k),sale=lock&&avail(k),inD=S.deck.includes(k),max=lv>=MAXLV;
@@ -1491,6 +1599,8 @@ const done=S.cleared>=LEVELS.length,L=LEVELS[Math.min(S.cleared,LEVELS.length-1)
 $('mCampSub').textContent=done?`Sefer tamamlandı · ⭐ ${totalStars()}/${LEVELS.length*3} · yıldız topla`:`Bölüm ${S.cleared+1}/${LEVELS.length} · ${L.n} · ${L.date}`;
 $('mCampBar').style.width=(S.cleared/LEVELS.length*100)+'%';$('mEras').innerHTML=ERAS.map((e,i)=>`<span class="${i===curEra()?'on':''}">${e.name}</span>`).join('');}
 $('mCampImg').src=SCN.camp;$('mPvpImg').src=SCN.pvp;
+window.__hqFallback={hero:SCN.camp,campaign:SCN.camp,ai:SCN.camp,pvp:SCN.pvp};$('h65ShopArt').src=window.__generalHQ?.hero||SCN.camp;
+hqApply(window.__generalHQ||null);
 $('sndFx').value=AU.cfg.fx;$('sndMu').value=AU.cfg.mu;
 const sndIcon=()=>$('sndBtn').textContent=AU.cfg.fx<=0&&AU.cfg.mu<=0?'🔇':'🔊';sndIcon();
 $('sndBtn').onclick=e=>{e.stopPropagation();$('sndPanel').classList.toggle('show');};
@@ -1546,7 +1656,7 @@ save();makeCards();refresh();suUI();});}
 if(SU.on){$('suTab').style.display='';$('suTab').onclick=e=>{e.stopPropagation();suUI();$('suPanel').classList.toggle('show');};}
 /* 8.14 · yeni kartların görünüm/ses tabloları kendi değerleri gelene kadar benzer karttan */
 for(const [n,b] of [['storm','rifle'],['mortar','rifle'],['atgun','gun'],['aa','mg'],['fighter','mg'],['zeppelin','gun'],['heavy','mtank']])for(const T of [RECOIL,FPS,BAR])if(T[n]===undefined)T[n]=T[b];
-load();suInit();makeCards();refresh();requestAnimationFrame(frame);
+load();suInit();makeCards();refresh();h65Render();requestAnimationFrame(frame);
 window.__gen={get B(){return B},get S(){return S},get SEL(){return SEL},w2c(x,y){const r=c.getBoundingClientRect(),q=p(x,y),sx=q.x,sy=q.y;return{x:r.left+(sx-VIEW.x0)*VIEW.s*r.width/c.width,y:r.top+(sy-VIEW.y0)*VIEW.s*r.height/c.height};},stateHash,replay,verify(){const live=stateHash(B),r=replay(B.init,B.log,B.tick);return {live,replay:r.hash,match:live===r.hash,tick:B.tick,cmds:B.log.length,seed:B.seed};}};
 
 });
