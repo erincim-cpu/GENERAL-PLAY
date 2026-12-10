@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.5</title>
+<title>GENERAL — V7.6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -214,9 +214,9 @@ body{display:flex;justify-content:center}
 #g .tslot .cyc{position:absolute;right:-3px;bottom:16px;width:26px;height:26px;padding:0;border-radius:50%;font-size:14px;line-height:1;background:linear-gradient(#5d7a42,#2f4a26);border-color:#b9e08f;z-index:2}
 #g .tslot .nm{background:linear-gradient(#0000,#1d2b14ee 55%)}
 #g .bc .pic .g,#g .tsl .terr .pic .g{filter:grayscale(1) brightness(.45) contrast(.85)}
-#g .bc .pic .c,#g .tsl .terr .pic .c{position:absolute;left:0;top:0;filter:saturate(1.5) brightness(1.08);clip-path:inset(var(--cut,100%) 0 0 0);transition:clip-path .065s linear}
+#g .bc .pic .c,#g .tsl .terr .pic .c{position:absolute;left:0;top:0;filter:saturate(1.5) brightness(1.08);clip-path:inset(var(--cut,100%) 0 0 0);transition:none;will-change:clip-path}
 #g .bc button.charge-snap .pic .c,#g .tsl .terr.charge-snap .pic .c{transition:none}
-#g .bc .pic::after,#g .tsl .terr .pic::after{content:'';position:absolute;left:0;right:0;bottom:calc(100% - var(--cut,100%));height:2px;background:#ffe08a;box-shadow:0 0 6px #ffe08a;opacity:var(--edge,0);transition:bottom .065s linear;pointer-events:none}
+#g .bc .pic::after,#g .tsl .terr .pic::after{content:'';position:absolute;left:0;right:0;bottom:calc(100% - var(--cut,100%));height:2px;background:#ffe08a;box-shadow:0 0 6px #ffe08a;opacity:var(--edge,0);transition:none;pointer-events:none}
 #g .bc button.charge-snap .pic::after,#g .tsl .terr.charge-snap .pic::after{transition:none}
 #g .bc button:disabled{opacity:1}
 #g .bc button.low{border-color:#5a5240;background:linear-gradient(#3a392a,#24231a)}
@@ -227,7 +227,7 @@ body{display:flex;justify-content:center}
 #g .bc button.over{opacity:.45!important}
 #g .bc small{display:block;color:#e6c97f;font-size:9px}
 #g .ebar{position:relative;height:26px;background:#121109;border:1px solid #5a4d33;border-radius:6px;overflow:hidden;font-size:10px;font-weight:800}
-#g .ebar i{position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#33566e,#6b9fbd)}
+#g .ebar i{position:absolute;top:0;bottom:0;left:0;width:100%;transform:scaleX(0);transform-origin:left center;will-change:transform;background:linear-gradient(90deg,#33566e,#6b9fbd)}
 #g .ebar.red i{background:linear-gradient(90deg,#7a352b,#c4584a)}
 #g .ebar:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),#12110999 calc(10% - 1px),#12110999 10%)}
 #g .ebar span{position:relative;z-index:1;display:block;text-align:center;line-height:24px;font-size:11.5px;text-shadow:0 1px 2px #000}
@@ -1577,16 +1577,23 @@ const end=(e,go)=>{if(!st||e.pointerId!==st.id)return;const l=st.l;st=null;SEL[t
 if(v==='T'){if(cmd(t,'t',B.tk[t],l===1?undefined:l))setTerr(t,b);}else cmd(t,'d',v,l);};
 b.addEventListener('pointerup',e=>end(e,true));b.addEventListener('pointercancel',e=>end(e,false));}
 function setTerr(team,tb){const k=B.tk[team],T=TERR[k];tb.dataset.tk=k;tb.querySelectorAll('img').forEach(i=>i.src=TPORT[k]);tb.querySelector('.cost').textContent=T.cost+'⚡';tb.querySelector('.nm').textContent=T.short;tb.querySelector('.tix').textContent=B.tLeft[team]>0?'×'+B.tLeft[team]:'BİTTİ';tb.classList.toggle('used',B.tLeft[team]<=0);tb._cut=null;tb._ok=null;}
+// V7.6: interpolate only the visual charge between fixed 30 Hz simulation ticks.
+function displayEnergy(t){
+ const e=B.en[t];
+ if(e>=ECAP)return ECAP;
+ const partial=(B.enFrac[t]||0)+Math.max(0,Math.min(STEP,B.acc||0))*rate(t);
+ return Math.min(ECAP,e+Math.min(.999999,partial));
+}
 function battleUI(){
 const pc=t=>Math.max(0,Math.ceil(B.hp[t]/B.max[t]*100))+'%';
 $('hp0').textContent=pc(0);$('hp1').textContent=pc(1);$('hb0').style.width=pc(0);$('hb1').style.width=pc(1);
 const def=B.L&&B.L.type==='defend';$('clock').textContent=def?fmt(B.L.time-B.time):fmt(B.time);
-for(const t of [0,1]){const l=B.eco[t],b=$('eco'+t),mx=l>=ECO_MAX,c=ecoCost(l),h=mx?'İKMAL MAKS<small>'+rateLabel(t)+'</small>':'İKMAL SV'+(l+1)+'<small>'+c+' ⚡ · Hız +</small>';if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}const dis=mx||B.en[t]<c||B.ended;if(b.disabled!==dis)b.disabled=dis;b.classList.toggle('ready',!dis);b.classList.toggle('max',mx);const fp=mx?100:Math.round(Math.min(1,B.en[t]/c)*100);if(b._f!==fp){b._f=fp;b.style.setProperty('--f',fp+'%');}}
-for(const t of [0,1]){const e=B.en[t],visualEnergy=Math.min(ECAP,e+(B.enFrac?.[t]||0));$('eb'+t).style.width=(e/ECAP*100)+'%';$('et'+t).textContent=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+e+' / '+ECAP;
-B.btns[t].forEach(b=>{const cost=b.dataset.k?types[b.dataset.k].cost:TERR[b.dataset.tk].cost,used=!!b.dataset.tk&&B.tLeft[t]<=0,ok=!used&&e>=cost&&!B.ended,f=used?0:Math.min(1,visualEnergy/cost),cut=Math.round((1-f)*10000)/100;
-// Fractional energy is visual only. Snap on spending, on first paint and when ready.
-if(b._cut!==cut){b.classList.toggle('charge-snap',b._cut==null||cut>b._cut||cut===0);b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',cut===0||cut===100?0:1);}
-if(b._ok!==ok){if(ok&&b._ok===false){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}b._ok=ok;b.classList.toggle('ready',ok);b.classList.toggle('low',!ok);b.setAttribute('aria-disabled',!ok);}
+for(const t of [0,1]){const l=B.eco[t],b=$('eco'+t),mx=l>=ECO_MAX,c=ecoCost(l),h=mx?'İKMAL MAKS<small>'+rateLabel(t)+'</small>':'İKMAL SV'+(l+1)+'<small>'+c+' ⚡ · Hız +</small>';if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;}const dis=mx||B.en[t]<c||B.ended;if(b.disabled!==dis)b.disabled=dis;b.classList.toggle('ready',!dis);b.classList.toggle('max',mx);const fp=mx?100:Math.min(100,displayEnergy(t)/c*100);if(b._f!==fp){b._f=fp;b.style.setProperty('--f',fp+'%');}}
+for(const t of [0,1]){const e=B.en[t],visualEnergy=displayEnergy(t),bar=$('eb'+t),label=$('et'+t),labelText=(B.mode==='pvp'?(t?'KIZIL':'MAVİ')+' · ':'')+'⚡ '+e+' / '+ECAP;if(bar._v!==visualEnergy){bar._v=visualEnergy;bar.style.transform='scaleX('+(visualEnergy/ECAP)+')';}if(label.textContent!==labelText)label.textContent=labelText;
+B.btns[t].forEach(b=>{const cost=b.dataset.k?types[b.dataset.k].cost:TERR[b.dataset.tk].cost,used=!!b.dataset.tk&&B.tLeft[t]<=0,ok=!used&&e>=cost&&!B.ended,f=used?0:Math.min(1,visualEnergy/cost),cut=(1-f)*100;
+// Render every animation frame; no constantly restarting CSS transitions.
+if(b._cut!==cut){b._cut=cut;b.style.setProperty('--cut',cut+'%');b.style.setProperty('--edge',ok||used||cut===100?0:1);}
+if(b._ok!==ok){b.style.setProperty('--edge',ok||used||cut===100?0:1);if(ok&&b._ok===false){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');}b._ok=ok;b.classList.toggle('ready',ok);b.classList.toggle('low',!ok);b.setAttribute('aria-disabled',!ok);}
 b.classList.toggle('over',B.ended);});}
 }
 function begin(m,i){
