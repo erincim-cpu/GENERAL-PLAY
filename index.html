@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V6.5.1 Karargâh</title>
+<title>GENERAL — V6.9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -595,7 +595,7 @@ async function userSP3Init(){
 window.__shReady=Promise.allSettled([window.__shReady,sp3Load()]).then(()=>{try{generalInstallAtlas();}catch(e){console.warn('Legacy atlas:',e);}}).then(userSP3Init);
 </script>
 <script id="motor">
-/* General 1918-1944 · SAVAŞ MOTORU (V6.8)
+/* General 1918-1944 · SAVAŞ MOTORU (V6.9)
    Kaynak dosya: game/engine.js · oyuna tools/pack_engine.py ile gömülür (index.html, <script id="motor">).
    Tarayıcıda ve Node.js'te aynı kod çalışır: DOM'a, sese, kayda dokunmaz; dışarıyla yalnız H kancalarıyla konuşur.
    Aynı başlangıç (I) + aynı komut kaydı = aynı savaş (stateHash aynı).
@@ -685,7 +685,7 @@ function fx(k,x,y,max,r=20){if(B.sim)return;if(B.fx.length>=260&&['dust','puff',
 function spawn(team,type,x,lane){
 if(types[type].air){H.sound('plane',team);launchPlane(team);return;}
 const s=types[type],lv=lvFor(team,type),hp=s.hp*mul(lv);
-const ln=lane!=null?lane:1;H.sound('deploy',type,x!=null?x:(team?BASE[1]-.9:BASE[0]+.9));B.units.push({born:B.time,team,type,lv,fly:!!s.fly,lane:ln,x:x!=null?x:(team?BASE[1]-.9:BASE[0]+.9),y:LANES[ln]+(B.rng()-.5)*.6,hp,max:hp,cool:B.rng()*.8,ph:Math.random()*6,mv:false,morale:1});
+const ln=lane!=null?lane:1;H.sound('deploy',type,x!=null?x:(team?BASE[1]-.9:BASE[0]+.9));B.units.push({born:B.time,team,type,lv,fly:!!s.fly,lane:ln,x:x!=null?x:(team?BASE[1]-.9:BASE[0]+.9),y:LANES[ln]+(B.rng()-.5)*.6,hp,max:hp,cool:B.rng()*.8,ph:Math.random()*6,mv:false,morale:1,slot:((B.nextUnitId=(B.nextUnitId||0)+1)%3-1)*.27});
 }
 const hidden=u=>!!(B&&B.fog&&B.fog[u.team]>0)&&!nearby(u,SCOUT).some(v=>v.team!==u.team&&v.type==='acar'&&v.hp>0&&hyp(v.x-u.x,v.y-u.y)<=SCOUT);
 /* 8.12.2 · sis: sisli birlik ancak FOG_SEE (1,5 kare = 15 m) içinden görülüp vurulur */
@@ -729,16 +729,16 @@ const gx=tgt?tgt.x:BASE[1-team],gy=tgt?tgt.y:7,e=p(gx,gy);
 const o=p(BASE[team],7);B.planes.push({team,t:0,dur:1.3,sx:o.x+(team?150:-150),sy:o.y+(team?-380:380),ex:e.x,ey:e.y-110,tgt,gx,gy,dmg:types.bomber.dmg*mul(lvFor(team,'bomber')),dropped:false});
 }
 /* rota: hedef nehrin öbür yakasındaysa önce şeridin geçidine, sonra karşı kıyıya */
-function route(u,t){if(u.fly)return t;const L=LANES[u.lane],tw=t.x<10?0:1,inR=u.x>=RIV[0]&&u.x<=RIV[1];
+function route(u,t){if(u.fly)return t;const L=LANES[u.lane]+(u.slot||0),tw=t.x<10?0:1,inR=u.x>=RIV[0]&&u.x<=RIV[1];
 if(inR)return {x:tw?RIV[1]+.15:RIV[0]-.15,y:L};const us=u.x<RIV[0]?0:1;if(us===tw){if(t.base&&Math.abs(u.x-t.x)>LANE_MERGE+.05)return {x:t.x+(u.x<t.x?-LANE_MERGE:LANE_MERGE),y:L};return t;}
-if(Math.abs(u.y-L)>.12)return {x:us?RIV[1]+.15:RIV[0]-.15,y:L};return {x:us?RIV[0]-.15:RIV[1]+.15,y:L};}
+if(Math.abs(u.y-LANES[u.lane])>.42)return {x:us?RIV[1]+.15:RIV[0]-.15,y:L};return {x:us?RIV[0]-.15:RIV[1]+.15,y:L};}
 /* 8.3.1 · şerit savaşı */
 const nearBase=(x,b)=>Math.abs(x-BASE[b])<=LANE_MERGE+.3;
 /* 8.15 · hedef mantığı: tgt 'g' yalnız yer (varsayılan), 'ga' yer + hava, 'b' yalnız karargâh. fly: havada (FLY_Z yüksekte çizilir) */
 const TG=k=>types[k].tgt||'g',canHit=(k,v)=>!v.fly||TG(k)==='ga';
 function canChase(u,v){if(v.lane===u.lane)return true;for(const b of [0,1])if(nearBase(u.x,b)&&nearBase(v.x,b))return true;return false;}
 /* başka şeritteki düşmana ateş: yalnız menzil yetiyorsa (top komşu şeride yetişir) */
-/* Engine V6.8: collision, formation, morale, flank and spatial lookup. */
+/* Engine V6.9: stable lane slots and iterative ground collision. */
 const GRID=2;
 let unitGrid=null;
 function gridBuild(){const m=new Map();for(const u of B.units){if(u.hp<=0)continue;const k=Math.floor(u.x/GRID)+','+Math.floor(u.y/GRID);if(!m.has(k))m.set(k,[]);m.get(k).push(u);}return {battle:B,tick:B.tick,m};}
@@ -746,7 +746,23 @@ function nearby(u,r){if(!unitGrid||unitGrid.battle!==B||unitGrid.tick!==B.tick)r
 const rad=u=>u.fly?.25:types[u.type].cls==='arm'?.43:big(u.type)?.34:.23;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function boundUnit(u){u.x=clamp(u.x,BASE[0]-.35,BASE[1]+.35);if(u.fly){u.y=clamp(u.y,LANES[0]-1.3,LANES[2]+1.3);return;}const width=u.x>=RIV[0]&&u.x<=RIV[1]?.52:(u.flankUntil>B.time?Math.abs(LANES[1]-LANES[0])+1.3:nearBase(u.x,0)||nearBase(u.x,1)?Math.abs(LANES[1]-LANES[0])+1.3:1.28);u.y=clamp(u.y,LANES[u.lane]-width,LANES[u.lane]+width);u.y=clamp(u.y,LANES[0]-1.28,LANES[2]+1.28);}
-function separateUnits(){unitGrid=gridBuild();const order=new Map(B.units.map((u,i)=>[u,i]));for(const u of B.units){if(u.hp<=0||u.fly)continue;for(const v of nearby(u,1.1)){if(v===u||v.fly||v.hp<=0||order.get(v)<=order.get(u))continue;let dx=v.x-u.x,dy=v.y-u.y,d=hyp(dx,dy),need=rad(u)+rad(v);if(d>=need)continue;if(d<1e-6){dx=0;dy=1;d=1e-6;}else{dx/=d;dy/=d;}const push=Math.min(.16,(need-d)*.5);const w=types[u.type].cls==='arm'&&types[v.type].cls!=='arm'?.35:types[v.type].cls==='arm'&&types[u.type].cls!=='arm'?.65:.5;u.x-=dx*push*2*w;u.y-=dy*push*2*w;v.x+=dx*push*2*(1-w);v.y+=dy*push*2*(1-w);boundUnit(u);boundUnit(v);}}unitGrid=null;}
+function separateUnits(){
+ const order=new Map(B.units.map((u,i)=>[u,i]));
+ for(let pass=0;pass<3;pass++){
+  unitGrid=gridBuild();
+  for(const u of B.units){if(u.hp<=0||u.fly)continue;
+   for(const v of nearby(u,1.25)){if(v===u||v.fly||v.hp<=0||order.get(v)<=order.get(u))continue;
+    let dx=v.x-u.x,dy=v.y-u.y,d=hyp(dx,dy),need=rad(u)+rad(v);if(d>=need-.002)continue;
+    if(d<1e-6){dx=(order.get(u)+order.get(v))%2?.6:-.6;dy=.8;d=0;}else{dx/=d;dy/=d;}
+    const push=Math.min(.20,need-d);
+    const w=types[u.type].cls==='arm'&&types[v.type].cls!=='arm'?.35:types[v.type].cls==='arm'&&types[u.type].cls!=='arm'?.65:.5;
+    u.x-=dx*push*w;u.y-=dy*push*w;v.x+=dx*push*(1-w);v.y+=dy*push*(1-w);boundUnit(u);boundUnit(v);
+   }
+  }
+ }
+ for(const u of B.units)if(u.hp>0)boundUnit(u);
+ unitGrid=null;
+}
 function updateFront(){B.front=[0,1].map(team=>LANES.map((_,ln)=>{let n=0,visible=0,progress=0;for(const u of B.units){if(u.team!==team||u.fly||u.hp<=0||u.lane!==ln)continue;const v=(.4+.6*u.hp/u.max)*Math.sqrt(types[u.type].cost/25);n+=v;if(!hidden(u))visible+=v;progress+=v*clamp((mir(team,u.x)-BASE[0])/(BASE[1]-BASE[0]),0,1);}return {n,visible,progress:n?progress/n:0};}));}
 function formationSpeed(u){if(u.fly||MOVE[u.type]!=='foot')return 1;let best=null,dist=Infinity;for(const v of nearby(u,2.1)){if(v.team!==u.team||v.hp<=0||v.lane!==u.lane||types[v.type].cls!=='arm')continue;const ahead=(v.x-u.x)*(u.team?-1:1),dy=Math.abs(v.y-u.y);if(ahead>.25&&ahead<1.65&&dy<.85&&ahead<dist){best=v;dist=ahead;}}if(!best)return 1;return dist<.85?.62:Math.min(1,Math.max(.72,types[best.type].spd/types[u.type].spd+.12));}
 function inCover(u){return !u.fly&&MOVE[u.type]==='foot'&&B.zones.some(z=>z.team===u.team&&z.k==='trench'&&z.t<z.dur&&u.x>=z.x0&&u.x<=z.x1&&u.y>=z.y0&&u.y<=z.y1);}
@@ -838,7 +854,7 @@ setGeo(pvp?'mud':L.map);B={mode:I.mode,L,map:pvp?'mud':L.map,en:[100,100],inc:3,
 if(!pvp){if(I.boost)B.en[0]+=30;L.start.forEach((k,j)=>spawn(1,k,15.6-j*.5,[1,0,2][j%3]));}return B;}
 /* durum özeti: iki savaşın aynı olup olmadığını karşılaştırmak için */
 function stateHash(b){const r=v=>Math.round(v*1e4);let h=[b.tick,r(b.time),r(b.en[0]),r(b.en[1]),r(b.hp[0]),r(b.hp[1]),b.eco.join(),b.tLeft.join(),b.units.length,b.ended?'E'+b.winner:''].join('|');
-for(const u of b.units)h+='|'+u.team+u.type+u.lane+','+r(u.x)+','+r(u.y)+','+r(u.hp)+','+r(u.morale??1)+','+r(u.retreatUntil||0)+','+r(u.rallyAt||0)+','+r(u.flankAt||0)+','+r(u.flankUntil||0);for(const z of b.zones)h+='|z'+z.k+r(z.x0)+','+r(z.y0)+','+r(z.t);
+for(const u of b.units)h+='|'+u.team+u.type+u.lane+','+r(u.x)+','+r(u.y)+','+r(u.hp)+','+r(u.morale??1)+','+r(u.retreatUntil||0)+','+r(u.rallyAt||0)+','+r(u.flankAt||0)+','+r(u.flankUntil||0)+','+r(u.slot||0);for(const z of b.zones)h+='|z'+z.k+r(z.x0)+','+r(z.y0)+','+r(z.t);
 let x=2166136261;for(let i=0;i<h.length;i++){x^=h.charCodeAt(i);x=Math.imul(x,16777619);}return (x>>>0).toString(16).padStart(8,'0');}
 /* tekrar oynatma: aynı başlangıç ve komut kaydıyla savaşı kare çizmeden baştan yürütür */
 function replay(I,log,ticks){const keep=B;startBattle(I);B.sim=true;let k=0;while(B.tick<ticks&&!B.ended){while(k<log.length&&log[k][0]===B.tick){runCmd(log[k][1],log[k][2],log[k][3],log[k][4]);k++;}update(STEP);}
