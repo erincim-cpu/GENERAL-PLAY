@@ -595,7 +595,7 @@ async function userSP3Init(){
 window.__shReady=Promise.allSettled([window.__shReady,sp3Load()]).then(()=>{try{generalInstallAtlas();}catch(e){console.warn('Legacy atlas:',e);}}).then(userSP3Init);
 </script>
 <script id="motor">
-/* General 1918-1944 · SAVAŞ MOTORU (8.12)
+/* General 1918-1944 · SAVAŞ MOTORU (V6.7)
    Kaynak dosya: game/engine.js · oyuna tools/pack_engine.py ile gömülür (index.html, <script id="motor">).
    Tarayıcıda ve Node.js'te aynı kod çalışır: DOM'a, sese, kayda dokunmaz; dışarıyla yalnız H kancalarıyla konuşur.
    Aynı başlangıç (I) + aynı komut kaydı = aynı savaş (stateHash aynı).
@@ -729,7 +729,7 @@ const gx=tgt?tgt.x:BASE[1-team],gy=tgt?tgt.y:7,e=p(gx,gy);
 const o=p(BASE[team],7);B.planes.push({team,t:0,dur:1.3,sx:o.x+(team?150:-150),sy:o.y+(team?-380:380),ex:e.x,ey:e.y-110,tgt,gx,gy,dmg:types.bomber.dmg*mul(lvFor(team,'bomber')),dropped:false});
 }
 /* rota: hedef nehrin öbür yakasındaysa önce şeridin geçidine, sonra karşı kıyıya */
-function route(u,t){const L=LANES[u.lane],tw=t.x<10?0:1,inR=u.x>=RIV[0]&&u.x<=RIV[1];
+function route(u,t){if(u.fly)return t;const L=LANES[u.lane],tw=t.x<10?0:1,inR=u.x>=RIV[0]&&u.x<=RIV[1];
 if(inR)return {x:tw?RIV[1]+.15:RIV[0]-.15,y:L};const us=u.x<RIV[0]?0:1;if(us===tw){if(t.base&&Math.abs(u.x-t.x)>LANE_MERGE+.05)return {x:t.x+(u.x<t.x?-LANE_MERGE:LANE_MERGE),y:L};return t;}
 if(Math.abs(u.y-L)>.12)return {x:us?RIV[1]+.15:RIV[0]-.15,y:L};return {x:us?RIV[0]-.15:RIV[1]+.15,y:L};}
 /* 8.3.1 · şerit savaşı */
@@ -738,17 +738,29 @@ const nearBase=(x,b)=>Math.abs(x-BASE[b])<=LANE_MERGE+.3;
 const TG=k=>types[k].tgt||'g',canHit=(k,v)=>!v.fly||TG(k)==='ga';
 function canChase(u,v){if(v.lane===u.lane)return true;for(const b of [0,1])if(nearBase(u.x,b)&&nearBase(v.x,b))return true;return false;}
 /* başka şeritteki düşmana ateş: yalnız menzil yetiyorsa (top komşu şeride yetişir) */
-function support(u){if(TG(u.type)==='b')return null;const r=types[u.type].range;let t=null,dm=r;for(const v of B.units){if(v.team===u.team||v.hp<=0||!canHit(u.type,v))continue;const d=hyp(v.x-u.x,v.y-u.y);if(d<=dm&&seen(v,d)){dm=d;t=v;}}return t;}
-function target(u){
-const s=types[u.type],aggro=Math.max(s.range+2,3.5);let t=null,dm=Infinity;if(TG(u.type)==='b')return {x:u.team?BASE[0]:BASE[1],y:7,base:true};
-for(const v of B.units){if(v.team===u.team||v.hp<=0||!canChase(u,v)||!canHit(u.type,v))continue;const d=hyp(v.x-u.x,v.y-u.y);if(d<dm&&seen(v,d)){dm=d;t=v;}}
-const bx=u.team?BASE[0]:BASE[1],bd=hyp(bx-u.x,7-u.y);
-return t&&(dm<=aggro||dm<bd)?t:{x:bx,y:7,base:true};
-}
-/* 8.13 · kilit: menzil içindeki hedef bırakılmaz (LOCK_PAD: menzil sınırında titremesin diye küçük pay) */
+/* Engine V6.7: target roles, firing-distance validation and stable target selection. */
+const minRange=u=>u.type==='gun'||u.type==='mortar'?GUN_MIN:0;
+function targetScore(u,v,d){let score=d;
+ if((u.type==='at'||u.type==='atgun')&&types[v.type].ar)score-=.65;
+ if((u.type==='aa'||u.type==='fighter')&&v.fly)score-=1.0;
+ if(u.type==='mg'&&types[v.type].cls==='inf')score-=.35;
+ return score;}
+function support(u){if(TG(u.type)==='b')return null;const r=types[u.type].range,m=minRange(u);let t=null,best=Infinity;
+ for(const v of B.units){if(v.team===u.team||v.hp<=0||!canHit(u.type,v))continue;const d=hyp(v.x-u.x,v.y-u.y);
+ if(d<m||d>r||!seen(v,d))continue;const sc=targetScore(u,v,d);if(sc<best){best=sc;t=v;}}
+ return t;}
+function target(u){const s=types[u.type],aggro=Math.max(s.range+2,3.5);const bx=BASE[1-u.team],base={x:bx,y:7,base:true};
+ if(TG(u.type)==='b')return base;
+ const shot=support(u);if(shot)return shot;
+ let t=null,dm=Infinity,best=Infinity;
+ for(const v of B.units){if(v.team===u.team||v.hp<=0||!canChase(u,v)||!canHit(u.type,v))continue;
+ const d=hyp(v.x-u.x,v.y-u.y);if(!seen(v,d))continue;const sc=targetScore(u,v,d);if(sc<best){best=sc;dm=d;t=v;}}
+ const bd=hyp(bx-u.x,7-u.y);return t&&(dm<=aggro||dm<bd)?t:base;}
 const LOCK_PAD=.15;
-function lockOn(u){const r=types[u.type].range,l=u.lock;if(l&&l.hp>0){const d=hyp(l.x-u.x,l.y-u.y);if(d<=r+LOCK_PAD&&seen(l,d))return l;}u.lock=null;
-const t=target(u);if(!t.base&&hyp(t.x-u.x,t.y-u.y)<=r)u.lock=t;return t;}
+function lockOn(u){const r=types[u.type].range,l=u.lock;if(l&&l.hp>0&&canHit(u.type,l)){const d=hyp(l.x-u.x,l.y-u.y);
+ if(d>=minRange(u)&&d<=r&&seen(l,d))return l;
+ if(d>=minRange(u)&&d<=r+LOCK_PAD&&seen(l,d)){const alt=support(u);if(alt){u.lock=alt;return alt;}return l;}}
+ u.lock=null;const t=target(u);const d=hyp(t.x-u.x,t.y-u.y);if(!t.base&&d>=minRange(u)&&d<=r)u.lock=t;return t;}
 const LIFE={fighter:.14,zeppelin:.6,heavy:.32,rifle:.22,at:.3,storm:.3,mortar:.75,atgun:.22,aa:.14,mg:.16,cav:.12,gun:.55,acar:.16,ltank:.3,mtank:.3};
 const canFire=(u,t)=>!((u.type==='gun'||u.type==='mortar')&&!t.base&&hyp(t.x-u.x,t.y-u.y)<GUN_MIN);
 function fire(u,t){
@@ -757,8 +769,12 @@ B.shots.push({x:ax,y:a.y,tx:b.x,ty:b.y,target:t,base:!!t.base,team:u.team,kind:u
 H.sound('shot',u.type,u.x);if(u.type!=='cav')fx('flash',ax,a.y,.08);if(u.type==='gun'||u.type==='atgun'||u.type==='mortar'){fx('boom',ax+dir*12,a.y,.35,11);fx('puff',ax+dir*8,a.y-6,1);}u.cool=s.rate;u.fireT=B.time;
 }
 function baseFire(t,tg){const a=p(BASE[t],7,24),ax=a.x+(t?-22:22),b=p(tg.x,tg.y,tg.fly?FLY_Z:18);H.sound('shot','base',BASE[t]);B.shots.push({x:ax,y:a.y,tx:b.x,ty:b.y,target:tg,base:false,team:t,kind:'base',heavy:false,pc:BASE_PC,splash:0,dmg:BASE_DMG,life:.2,max:.2});fx('flash',ax,a.y,.1);}
-function aiLane(){const c=[0,0,0];for(const u of B.units)if(!u.team)c[u.lane]++;if(B.rng()<.6){const m=Math.min(...c),o=[0,1,2].filter(i=>c[i]===m);return o[B.rng()*o.length|0];}return B.rng()*3|0;}
-function aiPlan(){const w=B.L.pool,arr=[];for(const k in w)for(let i=0;i<w[k];i++)arr.push(k);return arr[B.rng()*arr.length|0];}
+/* Lane pressure is based on advance and remaining health, not unit count alone. */
+function aiLane(){const foe=[0,0,0],own=[0,0,0];for(const u of B.units){if(u.hp<=0)continue;const value=(.4+.6*Math.max(0,u.hp/u.max))*Math.sqrt(types[u.type].cost/25);
+ if(u.team)own[u.lane]+=value;else if(!hidden(u))foe[u.lane]+=value*(1+Math.max(0,u.x-10)*.25);}
+ const score=foe.map((v,i)=>v>1.4?v-own[i]*.7:.7-own[i]*.45-v*.4);let best=0;for(let i=1;i<3;i++)if(score[i]>score[best])best=i;
+ return B.rng()<.8?best:B.rng()*3|0;}
+function aiPlan(){const w=B.L.pool,arr=[];for(const k in w)if(types[k])for(let i=0;i<w[k];i++)arr.push(k);return arr[B.rng()*arr.length|0]||'rifle';}
 function aiTick(dt){
 B.aiT-=dt;if(B.aiT>0)return;const L=B.L;B.aiT=L.think*(.7+B.rng()*.6);
 const near=B.units.filter(u=>!u.team&&u.x>11&&!hidden(u));
@@ -766,7 +782,7 @@ if(L.terr&&L.terr.length&&B.tCool<=0){const adv=B.units.filter(u=>!u.team&&u.x>7
 if(near.length&&L.react){const arm=near.some(u=>types[u.type].armor),air=near.some(u=>u.fly);const opt=(air?['aa','mg','fighter','rifle']:arm?['at','atgun','ltank','bomber','gun','mtank']:['mg','storm','mortar','cav','rifle']).filter(k=>L.pool[k]).find(k=>types[k].cost<=B.en[1]);if(opt){const th=near.reduce((a,b)=>a.x>b.x?a:b);deploy(opt,1,th.lane);return;}}
 if(!near.length&&B.eco[1]<L.eco&&B.en[1]>=ecoCost(B.eco[1])+40&&B.rng()<.5){upgradeEco(1);return;}
 if(!B.plan)B.plan=aiPlan();
-if(B.en[1]>=types[B.plan].cost||B.en[1]>=ECAP){deploy(B.plan,1,aiLane());B.plan=null;}
+if(B.en[1]>=types[B.plan].cost){deploy(B.plan,1,aiLane());B.plan=null;}else if(L.react&&near.length){const affordable=Object.keys(L.pool).filter(k=>types[k]&&types[k].cost<=B.en[1]);if(affordable.length){const k=affordable.sort((a,b)=>types[b].cost-types[a].cost)[0];deploy(k,1,aiLane());}}
 }
 const rate=t=>(BASE_INC+(B.eco[t]-1)*ECO_STEP)*(t&&B.mode==='camp'?B.L.inc:1);
 function upgradeEco(team){
@@ -784,7 +800,7 @@ B.tCool-=dt;B.fog[0]=Math.max(0,B.fog[0]-dt);B.fog[1]=Math.max(0,B.fog[1]-dt);
 for(const z of B.zones){z.t+=dt;if(z.t>=z.dur||z.k!=='wire')continue;for(const u of B.units){if(u.team===z.team||u.hp<=0||u.x<z.x0||u.x>z.x1||u.y<z.y0||u.y>z.y1)continue;const mv=MOVE[u.type];if((mv==='foot'||mv==='horse')&&u.type!=='storm')hurt(u,TERR.wire.dps*dt,0);else if(mv==='track'){z.crush+=dt*(u.type==='ltank'?9:1);if(z.crush>.6){z.t=z.dur;const q=p((z.x0+z.x1)/2,(z.y0+z.y1)/2);fx('boom',q.x,q.y,.5,12);}}}}
 B.zones=B.zones.filter(z=>z.t<z.dur+.6);
 for(const u of B.units){if(u.hp<=0)continue;const t=lockOn(u),s=types[u.type],d=hyp(t.x-u.x,t.y-u.y);u.cool-=dt;
-const zm=zoneAt(u)*(!u.fly&&u.lane===FORD&&u.x>=RIV[0]&&u.x<=RIV[1]?FORD_MUL:1);u.sl=zm<1;const sh=d>s.range?support(u):null;if(sh){u.mv=false;u.lock=sh;if(u.cool<=0&&canFire(u,sh))fire(u,sh);}else if(d>s.range){const w=route(u,t),dw=hyp(w.x-u.x,w.y-u.y)||1e-6,st=Math.min(dw,s.spd*SPD_MUL*zm*(u.supT>B.time?SUP_MUL:1)*dt);if(u.sl&&Math.random()<dt*4){const q=p(u.x,u.y);fx('splash',q.x,q.y,.45);}u.x+=(w.x-u.x)/dw*st;u.y+=(w.y-u.y)/dw*st;u.mv=true;if((big(u.type)||u.type==='cav')&&Math.random()<dt*6){const q=p(u.x,u.y);fx('dust',q.x+(u.team?16:-16),q.y,.7);}}else{u.mv=false;if(u.cool<=0&&canFire(u,t))fire(u,t);}}
+const zm=zoneAt(u)*(!u.fly&&u.lane===FORD&&u.x>=RIV[0]&&u.x<=RIV[1]?FORD_MUL:1);u.sl=zm<1;const sh=d>s.range?support(u):null;if(sh){u.mv=false;u.lock=sh;if(u.cool<=0&&canFire(u,sh))fire(u,sh);}else if(d>s.range){const w=route(u,t),dw=hyp(w.x-u.x,w.y-u.y)||1e-6,st=Math.min(dw,s.spd*SPD_MUL*zm*(u.supT>B.time?SUP_MUL:1)*dt);if(u.sl&&Math.random()<dt*4){const q=p(u.x,u.y);fx('splash',q.x,q.y,.45);}u.x+=(w.x-u.x)/dw*st;u.y+=(w.y-u.y)/dw*st;u.mv=true;if((big(u.type)||u.type==='cav')&&Math.random()<dt*6){const q=p(u.x,u.y);fx('dust',q.x+(u.team?16:-16),q.y,.7);}}else if(!canFire(u,t)){/* Artillery steps back within its lane instead of freezing. */const lim=BASE[u.team]+(u.team?-.45:.45),nx=u.x+(u.team?1:-1)*s.spd*SPD_MUL*zm*dt;const x=u.team?Math.min(lim,nx):Math.max(lim,nx);u.mv=Math.abs(x-u.x)>1e-8;u.x=x;}else{u.mv=false;if(u.cool<=0)fire(u,t);}}
 for(const t of [0,1]){B.bcool[t]-=dt;if(B.bcool[t]>0||B.hp[t]<=0)continue;let tg=null,dm=BASE_RNG;for(const v of B.units){if(v.team===t||v.hp<=0)continue;const d=hyp(v.x-BASE[t],v.y-7);if(d<=dm&&seen(v,d)){dm=d;tg=v;}}if(tg){baseFire(t,tg);B.bcool[t]=BASE_RATE;}}
 for(const b of B.shots){b.life-=dt;if(b.life<=0&&!b.hit){b.hit=true;
 if(b.base){B.hp[1-b.team]-=b.dmg*(b.kind==='gun'?SIEGE:1);B.bhit[1-b.team]=B.time;if(b.heavy&&!H.rm)B.shake=Math.min(9,B.shake+2);if(b.splash||b.heavy){const q=p(BASE[1-b.team],7);fx('boom',q.x+(Math.random()-.5)*40,q.y-20,.6,18);}}
