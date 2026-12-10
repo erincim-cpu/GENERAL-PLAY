@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.1 TEST</title>
+<title>GENERAL — V7.2 PERFORMANCE TEST</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -740,25 +740,27 @@ function canChase(u,v){if(v.lane===u.lane)return true;for(const b of [0,1])if(ne
 /* başka şeritteki düşmana ateş: yalnız menzil yetiyorsa (top komşu şeride yetişir) */
 /* Engine V6.9: stable lane slots and iterative ground collision. */
 const GRID=2;
+const gridKey=(x,y)=>x*65536+y;
 let unitGrid=null;
-function gridBuild(){const m=new Map();for(const u of B.units){if(u.hp<=0)continue;const k=Math.floor(u.x/GRID)+','+Math.floor(u.y/GRID);if(!m.has(k))m.set(k,[]);m.get(k).push(u);}return {battle:B,tick:B.tick,m};}
-function nearby(u,r){if(!unitGrid||unitGrid.battle!==B||unitGrid.tick!==B.tick)return B.units;const out=[],p=r+.25;for(let x=Math.floor((u.x-p)/GRID);x<=Math.floor((u.x+p)/GRID);x++)for(let y=Math.floor((u.y-p)/GRID);y<=Math.floor((u.y+p)/GRID);y++){const a=unitGrid.m.get(x+','+y);if(a)out.push(...a);}return out;}
+function gridBuild(){const m=new Map(),teams=[[],[]];for(const u of B.units){if(u.hp<=0)continue;const k=gridKey(Math.floor(u.x/GRID),Math.floor(u.y/GRID));let a=m.get(k);if(!a)m.set(k,a=[]);a.push(u);teams[u.team].push(u);}return {battle:B,tick:B.tick,m,teams};}
+function nearby(u,r){if(!unitGrid||unitGrid.battle!==B||unitGrid.tick!==B.tick)return B.units;const out=[],p=r+.25;for(let x=Math.floor((u.x-p)/GRID);x<=Math.floor((u.x+p)/GRID);x++)for(let y=Math.floor((u.y-p)/GRID);y<=Math.floor((u.y+p)/GRID);y++){const a=unitGrid.m.get(gridKey(x,y));if(a)for(const v of a)out.push(v);}return out;}
 const rad=u=>u.fly?.25:types[u.type].cls==='arm'?.43:big(u.type)?.34:.23;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function boundUnit(u){u.x=clamp(u.x,BASE[0]-.35,BASE[1]+.35);if(u.fly){u.y=clamp(u.y,LANES[0]-1.3,LANES[2]+1.3);return;}const width=u.x>=RIV[0]&&u.x<=RIV[1]?.52:(u.flankUntil>B.time?Math.abs(LANES[1]-LANES[0])+1.3:nearBase(u.x,0)||nearBase(u.x,1)?Math.abs(LANES[1]-LANES[0])+1.3:1.28);u.y=clamp(u.y,LANES[u.lane]-width,LANES[u.lane]+width);u.y=clamp(u.y,LANES[0]-1.28,LANES[2]+1.28);}
 function separateUnits(){
  const order=new Map(B.units.map((u,i)=>[u,i]));
  for(let pass=0;pass<3;pass++){
-  unitGrid=gridBuild();
+  unitGrid=gridBuild();let moved=false;
   for(const u of B.units){if(u.hp<=0||u.fly)continue;
    for(const v of nearby(u,1.25)){if(v===u||v.fly||v.hp<=0||order.get(v)<=order.get(u))continue;
     let dx=v.x-u.x,dy=v.y-u.y,d=hyp(dx,dy),need=rad(u)+rad(v);if(d>=need-.002)continue;
     if(d<1e-6){dx=(order.get(u)+order.get(v))%2?.6:-.6;dy=.8;d=0;}else{dx/=d;dy/=d;}
-    const push=Math.min(.20,need-d);
+    const push=Math.min(.20,need-d);moved=true;
     const w=types[u.type].cls==='arm'&&types[v.type].cls!=='arm'?.35:types[v.type].cls==='arm'&&types[u.type].cls!=='arm'?.65:.5;
     u.x-=dx*push*w;u.y-=dy*push*w;v.x+=dx*push*(1-w);v.y+=dy*push*(1-w);boundUnit(u);boundUnit(v);
    }
   }
+  if(!moved)break;
  }
  for(const u of B.units)if(u.hp>0)boundUnit(u);
  unitGrid=null;
@@ -810,12 +812,14 @@ function squadSpeed(u){
  const base=formationSpeed(u),role=squadRole(u);
  if(role!=='rear'&&role!=='support')return base;
  const dir=u.team?-1:1;
- const lead=squadAllies(u,2.5).filter(v=>squadRole(v)==='front'&&(v.x-u.x)*dir>0).sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x))[0];
+ let lead=null,nearest=Infinity;for(const v of nearby(u,2.5)){const dx=(v.x-u.x)*dir,dy=v.y-u.y;if(v===u||v.hp<=0||v.fly||v.team!==u.team||v.lane!==u.lane||dx<=0||dx>=nearest||dx*dx+dy*dy>6.25||squadRole(v)!=='front')continue;lead=v;nearest=dx;}
  if(!lead||Math.abs(u.x-10)<1.65)return base;
  const gap=Math.abs(lead.x-u.x),desired=role==='rear'?1.3:.85;
  return gap<desired?Math.min(base,.55+.45*gap/desired):base;
 }
 
+/* V7.2: gentle headway before entering a narrow crossing; no stopping or overtaking inside it. */
+function crossingSpeed(u){if(u.fly)return 1;const dir=u.team?-1:1,entry=dir>0?RIV[0]:RIV[1],dist=(entry-u.x)*dir;if(dist<0||dist>1.45)return 1;let speed=1;for(const v of nearby(u,1.5)){if(v===u||v.fly||v.hp<=0||v.team!==u.team||v.lane!==u.lane)continue;const dx=(v.x-u.x)*dir,gap=rad(u)+rad(v)+.16;if(dx<=.02||dx>gap+.35||Math.abs(v.y-u.y)>.62)continue;speed=Math.min(speed,clamp((dx-.05)/(gap+.35),.35,1));}return speed;}
 const minRange=u=>u.type==='gun'||u.type==='mortar'?GUN_MIN:0;
 function targetScore(u,v,d){let score=d;
  if((u.type==='at'||u.type==='atgun')&&types[v.type].ar)score-=.65;
@@ -830,7 +834,8 @@ function target(u){const s=types[u.type],aggro=Math.max(s.range+2,3.5);const bx=
  if(TG(u.type)==='b')return base;
  const shot=support(u);if(shot)return shot;
  let t=null,dm=Infinity,best=Infinity;
- for(const v of B.units){if(v.team===u.team||v.hp<=0||!canChase(u,v)||!canHit(u.type,v))continue;
+ const foes=unitGrid&&unitGrid.battle===B&&unitGrid.tick===B.tick?unitGrid.teams[1-u.team]:B.units;
+ for(const v of foes){if(v.team===u.team||v.hp<=0||!canChase(u,v)||!canHit(u.type,v))continue;
  const d=hyp(v.x-u.x,v.y-u.y);if(!seen(v,d))continue;const sc=targetScore(u,v,d);if(sc<best){best=sc;dm=d;t=v;}}
  const bd=hyp(bx-u.x,7-u.y);return t&&(dm<=aggro||dm<bd)?t:base;}
 const LOCK_PAD=.15;
@@ -878,7 +883,7 @@ for(const z of B.zones){z.t+=dt;if(z.t>=z.dur||z.k!=='wire')continue;for(const u
 B.zones=B.zones.filter(z=>z.t<z.dur+.6);
 unitGrid=gridBuild();if(!B.front||B.tick%15===0)updateFront();
 for(const u of B.units){if(u.hp<=0)continue;const t=lockOn(u),s=types[u.type],d=hyp(t.x-u.x,t.y-u.y);u.cool-=dt;
-const zm=zoneAt(u)*(!u.fly&&u.lane===FORD&&u.x>=RIV[0]&&u.x<=RIV[1]?FORD_MUL:1);u.sl=zm<1;if(moraleTick(u,dt)){retreatMove(u,dt,zm);continue;}tryFlank(u,t);const sh=d>s.range?support(u):null;if(sh){u.mv=false;u.lock=sh;if(u.cool<=0&&canFire(u,sh))fire(u,sh);}else if(d>s.range){const w=formationRoute(u,t,advanceRoute(u,t)),dw=hyp(w.x-u.x,w.y-u.y)||1e-6,st=Math.min(dw,s.spd*SPD_MUL*zm*squadSpeed(u)*(u.supT>B.time?SUP_MUL:1)*dt);if(u.sl&&Math.random()<dt*4){const q=p(u.x,u.y);fx('splash',q.x,q.y,.45);}u.x+=(w.x-u.x)/dw*st;u.y+=(w.y-u.y)/dw*st;u.mv=true;if((big(u.type)||u.type==='cav')&&Math.random()<dt*6){const q=p(u.x,u.y);fx('dust',q.x+(u.team?16:-16),q.y,.7);}}else if(!canFire(u,t)){/* Artillery steps back within its lane instead of freezing. */const lim=BASE[u.team]+(u.team?-.45:.45),nx=u.x+(u.team?1:-1)*s.spd*SPD_MUL*zm*dt;const x=u.team?Math.min(lim,nx):Math.max(lim,nx);u.mv=Math.abs(x-u.x)>1e-8;u.x=x;}else{u.mv=false;if(u.cool<=0)fire(u,t);}}
+const zm=zoneAt(u)*(!u.fly&&u.lane===FORD&&u.x>=RIV[0]&&u.x<=RIV[1]?FORD_MUL:1);u.sl=zm<1;if(moraleTick(u,dt)){retreatMove(u,dt,zm);continue;}tryFlank(u,t);const sh=d>s.range?support(u):null;if(sh){u.mv=false;u.lock=sh;if(u.cool<=0&&canFire(u,sh))fire(u,sh);}else if(d>s.range){const w=formationRoute(u,t,advanceRoute(u,t)),dw=hyp(w.x-u.x,w.y-u.y)||1e-6,st=Math.min(dw,s.spd*SPD_MUL*zm*Math.min(squadSpeed(u),crossingSpeed(u))*(u.supT>B.time?SUP_MUL:1)*dt);if(u.sl&&Math.random()<dt*4){const q=p(u.x,u.y);fx('splash',q.x,q.y,.45);}u.x+=(w.x-u.x)/dw*st;u.y+=(w.y-u.y)/dw*st;u.mv=true;if((big(u.type)||u.type==='cav')&&Math.random()<dt*6){const q=p(u.x,u.y);fx('dust',q.x+(u.team?16:-16),q.y,.7);}}else if(!canFire(u,t)){/* Artillery steps back within its lane instead of freezing. */const lim=BASE[u.team]+(u.team?-.45:.45),nx=u.x+(u.team?1:-1)*s.spd*SPD_MUL*zm*dt;const x=u.team?Math.min(lim,nx):Math.max(lim,nx);u.mv=Math.abs(x-u.x)>1e-8;u.x=x;}else{u.mv=false;if(u.cool<=0)fire(u,t);}}
 separateUnits();
 for(const t of [0,1]){B.bcool[t]-=dt;if(B.bcool[t]>0||B.hp[t]<=0)continue;let tg=null,dm=BASE_RNG;for(const v of B.units){if(v.team===t||v.hp<=0)continue;const d=hyp(v.x-BASE[t],v.y-7);if(d<=dm&&seen(v,d)){dm=d;tg=v;}}if(tg){baseFire(t,tg);B.bcool[t]=BASE_RATE;}}
 for(const b of B.shots){b.life-=dt;if(b.life<=0&&!b.hit){b.hit=true;
@@ -906,7 +911,7 @@ function replay(I,log,ticks){const keep=B;startBattle(I);B.sim=true;let k=0;whil
 const out={hash:stateHash(B),tick:B.tick,ended:B.ended,winner:B.winner};B=keep;return out;}
 function finish(winner,reason){if(B.ended)return;B.ended=true;B.running=false;B.winner=winner;if(B.sim)return;H.end(winner,reason);}
 /* Node.js ve testler için dışa açılan yüzey */
-const ENGINE={H,STEP,nearby,formationSpeed,formationRoute,squadRole,squadSpeed,separateUnits,updateFront,moraleTick,inCover,TG,FLY_Z,LOCK_PAD,CLS,AR_MUL,SPD_MUL,M_PER,MAPGEO,setGeo,BASE,tierOf,mul,P_ISO,P_VERT,types,ORDER,TERR,LEVELS,CHAPS,LANES,startBattle,update,cmd,runCmd,replay,stateHash,finish,get B(){return B},set B(v){B=v}};
+const ENGINE={H,STEP,nearby,formationSpeed,formationRoute,squadRole,squadSpeed,crossingSpeed,separateUnits,updateFront,moraleTick,inCover,TG,FLY_Z,LOCK_PAD,CLS,AR_MUL,SPD_MUL,M_PER,MAPGEO,setGeo,BASE,tierOf,mul,P_ISO,P_VERT,types,ORDER,TERR,LEVELS,CHAPS,LANES,startBattle,update,cmd,runCmd,replay,stateHash,finish,get B(){return B},set B(v){B=v}};
 if(typeof module!=='undefined'&&module.exports)module.exports=ENGINE;
 </script>
 <script>
