@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V7.0</title>
+<title>GENERAL — V7.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -331,7 +331,7 @@ body{display:flex;justify-content:center}
 </style>
 <div class="h65title st">SAVAŞ DESTESİ</div><div class="row"><span class="muted">Deste <b id="deckCount">0/5</b> · 🪙 <b id="cardGold">0</b></span><button id="h65Legacy" style="padding:4px;font-size:10px">Ayrıntılı liste</button></div>
 <div class="h65filters" id="h65Filters"><button class="on" data-class="all">Tümü</button><button data-class="inf">Piyade</button><button data-class="arm">Zırhlı</button><button data-class="art">Topçu</button><button data-class="air">Hava</button></div>
-<div class="scroll" id="h65Army"><div class="crdeckhead"><b class="st">AKTİF DESTE</b><span id="crAvg"></span></div><div id="crDeck" class="crdeck"></div><div id="crActions" class="cractions" aria-live="polite"></div><div class="crdeckhead"><b class="st">KART KOLEKSİYONU</b><span id="crCount"></span></div><div class="h65grid" id="h65Grid"></div><div class="crdeckhead"><b class="st">ARAZİ KARTLARI</b></div><div id="crTerrainGrid" class="h65grid"></div><button id="h65Terrain" style="width:100%;margin-top:8px">Ayrıntılı kart listesi</button></div>
+<div id="h65Army"><div class="crdeckhead"><b class="st">AKTİF DESTE</b><span id="crAvg"></span></div><div id="crDeck" class="crdeck"></div><div id="crActions" class="cractions" aria-live="polite"></div><div class="crcollection" id="crCollection"><div class="crdeckhead"><b class="st">KART KOLEKSİYONU</b><span id="crCount"></span></div><div class="h65grid" id="h65Grid"></div><div class="crdeckhead"><b class="st">ARAZİ KARTLARI</b></div><div id="crTerrainGrid" class="h65grid"></div><button id="h65Terrain" style="width:100%;margin-top:8px">Ayrıntılı kart listesi</button></div></div>
 <div class="scroll" id="h65LegacyList" hidden style="display:none"><div id="collection"></div>
 <div class="tile" style="margin-top:10px"><b>Kurallar</b><p class="muted" style="margin:6px 0 0">Sefer 100 bölümdür: 10 cephe, 1918'den 1944'e. Oyun piyade ve makineliyle başlar; yeni kartlar 18. bölüme kadar her 3 bölümde bir (3, 6, 9, 12, 15, 18; Tanksavar 8. bölümde), sis kartı 20. bölümde satın almaya açılır ve altınla alınır (Levazım ya da bu sayfa). Rakip döneme göre modernleşir: 1918 cepheleri seviye 1–10, 1930'lar 11–20, 1940'lar 21–30; sefer altını rakip seviyesiyle büyür (ilk zafer seviye × 220, tekrar seviye × 60). Her seviye can ve hasarı %12 artırır (en çok 30). Birlikler üç kademede modernleşir: 1–10 Kademe I (1918), 11–20 Kademe II (1930'lar), 21–30 Kademe III (1940'lar); kademe atlayınca can ve hasar bir kerede ×1,25 artar. Modernleştirme (10→11, 20→21) altına ek olarak 100 ve 250 madalya ister. Kartlar dört sınıftır: Piyade, Zırhlı, Topçu, Hava. Her kartın Zırhı ve Delmesi (0–3) vardır: hedefin zırhı silahın delmesini 1 aşarsa hasar ×0,4, 2 aşarsa ×0,2, 3 aşarsa ×0,1 olur. Piyadenin zırhı yoktur; zırhlı araç 1, hafif tank 2, orta tank 3. Top, tanksavar, orta tank ve bomba her şeyi deler. Her kartın bir pasif özel gücü ve bir zayıf yönü vardır (Kartlar sayfası): ör. süvarinin ilk vuruşu ×3, sahra topu 15 m içine ateş edemez, makineli vurduğu piyadeyi yavaşlatır. Alan hasarı çevredeki düşmanlara %60 işler. Savaşta İKMAL düğmesi enerji üretimini saniyede +1 artırır (en çok 5 seviye, 3'ten 7'ye); bedeli 50, 90, 130, 170 enerji. Yerel PvP'de herkes seviye 1 oynar. Destenin 6. kartı bir arazi kartıdır ve her savaşta 3 kez kullanılır; yalnızca rakibi etkiler, aynı anda en çok 2 arazi kurulur. Birlikler hedefe kilitlenir: menzilindeki bir düşmana ateş etmeye başlayan birlik, o düşman ölene ya da menzilinden çıkana kadar yalnızca ona ateş eder; daha yakın biri gelse de hedef değiştirmez. Ölçek: 1 kare = 10 m; haritaların karargâhlar arası uzunluğu farklıdır (Çamurlu 110 m, Kırsal 130, Karlı 145, Çöl 160) ve yol aralıkları da değişir. Hedef mantığı (Clash Royale gibi): her kartın Konumu (Yer/Hava), Hedefi (Yer · Yer + Hava · Yalnız karargâh) ve Etkisi (Tekli/Alan) kartta yazar. Havadaki birlikleri yalnız havaya da ateş edenler vurur: Piyade, Makineli, Zırhlı Araç, Uçaksavar (havaya ×2), Avcı Uçağı ve karargâhlar. Avcı Uçağı (14. bölüm), Zeplin (17. bölüm, yalnız karargâha gider, düşerken bomba bırakır) ve Ağır Tank (36. bölüm, yalnız karargâha yürür). Yeni kartlar: Taarruz Piyadesi (5. bölüm, makineliye dalar; tel ve makineli ateşi onu yavaşlatmaz), Havan (11. bölüm, siper kırıcı, yayaya ×1,3), Tanksavar Topu (21. bölüm, tankları 45 m'den avlar), Uçaksavar (24. bölüm, 45 m çevresine düşen bombanın hasarını %65 azaltır). Nehir yalnızca üç geçitten aşılır: kuzey ve orta köprü ile güney sığ geçidi (geçitte hız %60). Kartın üstündeki K / O / G düğmeleri yeni birliklerin şeridini seçer. Birlikler yalnız kendi şeridindeki düşmanı kovalar; şeritler 3,5 kare arayla uzanır ve ancak karargâhların 2,5 kare önünde birleşir. Başka şeritteki düşmana yalnız menzili yeten ateş eder: sahra topu (5,5) komşu şeride yetişir, diğerleri yetişmez. Karargâhlar menzillerine (3,2) giren rakibe kendileri ateş eder: 1,2 saniyede bir 14 hasar; delmesi 1 (zırhlı araca tam, tanklara az işler). Sahra topu bu menzilin dışından vurabilir.</p></div></div>
 </section>
@@ -1594,8 +1594,8 @@ function crRender(){
   const ready=!t&&own&&lv<MAXLV&&S.gold>=lv*180&&S.gems>=(TIER_GEMS[lv]||0);
   const sel=crSelected&&crSelected.k===k&&crSelected.t===t;
   const image=t?TPORT[k]:pimg(0,k,'',tierOf(lv));
-  const status=own?(t?'Arazi':lv>=MAXLV?'MAKS':ready?'↑ Sv '+lv+' · Yükselt':'Sv '+lv):'🔒 Kilitli';
-  return '<button class="crcard'+(t?' crterrain':'')+(own?'':' crlocked')+(sel?' crselected':'')+'" '+(slot>=0?'data-crslot="'+slot+'"':'data-crkey="'+k+'" data-crterrain="'+(t?1:0)+'"')+' aria-label="'+d.name+'"><img src="'+image+'" alt=""><span class="crcost">'+d.cost+'⚡</span>'+(inDeck&&slot<0?'<span class="crtag">✓</span>':'')+'<span class="crname">'+d.name+'</span><span class="crlv'+(ready?' ready':'')+'">'+status+'</span></button>';
+  const sale=!own&&(t?S.cleared>=TUNLOCK[k]:avail(k));const status=own?(t?'Arazi':lv>=MAXLV?'MAKS':ready?'↑ Sv '+lv+' · Yükselt':'Sv '+lv):sale?'Satın al · '+(t?TPRICE[k]:PRICE[k]):'🔒 Kilitli';
+  return '<button class="crcard'+(t?' crterrain':'')+(own?'':sale?' crforsale':' crlocked')+(sel?' crselected':'')+(crReplace&&slot>=0&&slot<DECK?' crtarget':'')+'" '+(slot>=0?'data-crslot="'+slot+'"':'data-crkey="'+k+'" data-crterrain="'+(t?1:0)+'"')+' aria-label="'+d.name+'"><img src="'+image+'" alt=""><span class="crcost">'+d.cost+'⚡</span>'+(inDeck&&slot<0?'<span class="crtag">✓</span>':'')+'<span class="crname">'+d.name+'</span><span class="crlv'+(ready?' ready':'')+'">'+status+'</span></button>';
  };
  deck.innerHTML=Array.from({length:DECK},(_,i)=>card(S.deck[i],false,i)).join('')+card(S.tcard,true,DECK);
  $('crAvg').textContent='⚡ Ort. '+(S.deck.length?(S.deck.reduce((sum,k)=>sum+types[k].cost,0)/S.deck.length).toFixed(1):'0')+' · '+S.deck.length+'/'+DECK;
@@ -1610,7 +1610,7 @@ function crRender(){
    save();after();toast('Deste güncellendi.');return;
   }
   if(i===DECK){pick(S.tcard,true);return;}
-  if(S.deck[i])pick(S.deck[i],false);else{crReplace=false;actions.textContent='Koleksiyondan bir birlik seçip Desteye al düğmesine dokun.';}
+  if(S.deck[i])pick(S.deck[i],false);else{crReplace=false;if(crSelected&&!crSelected.t&&open(crSelected.k)&&!S.deck.includes(crSelected.k)&&S.deck.length<DECK){S.deck.push(crSelected.k);save();after();toast('Deste güncellendi.');return;}crSelected=null;crRender();actions.querySelector('span').textContent='Koleksiyondan bir birlik seç, ardından Desteye al düğmesine dokun.';}
  }
  deck.querySelectorAll('[data-crslot]').forEach(b=>b.onclick=()=>slot(+b.dataset.crslot));
  [grid,terrain].forEach(g=>g.querySelectorAll('[data-crkey]').forEach(b=>b.onclick=()=>pick(b.dataset.crkey,b.dataset.crterrain==='1')));
@@ -1619,14 +1619,15 @@ function crRender(){
  function btn(label,fn,primary=false){const b=document.createElement('button');b.textContent=label;if(primary)b.className='crprimary';b.onclick=fn;actions.appendChild(b);}
  if(!crSelected){note.textContent='Kart seç · Desteye al, değiştir veya geliştir.';return;}
  const {k,t}=crSelected,d=t?TERR[k]:types[k],own=t?S.towned.includes(k):open(k),inDeck=t?S.tcard===k:S.deck.includes(k);
- note.textContent=crReplace?'Değiştirmek istediğin birlik yuvasına dokun.':d.name+' · '+d.cost+' ⚡';
+ note.textContent=crReplace?'Değiştirmek istediğin birlik yuvasına dokun.':d.name+' · '+d.cost+' ⚡'+(!own&&!(t?S.cleared>=TUNLOCK[k]:avail(k))?' · Bölüm '+acc(t?TUNLOCK[k]:UNLOCK_AT[k])+' kazan':'');
  if(crReplace){btn('İptal',()=>{crReplace=false;crRender();});return;}
  if(t){
   if(own&&!inDeck)btn('Desteye al',()=>{S.tcard=k;save();after();},true);
   else if(!own&&S.cleared>=TUNLOCK[k])btn('Satın al · '+TPRICE[k],()=>{const b=$('collection').querySelector('[data-tbuyk="'+k+'"]');if(b)b.click();crRender();},true);
   btn('Bilgi',()=>{h65Toggle(true);const b=$('collection').querySelector('[data-tslot="'+k+'"],[data-tbuyk="'+k+'"]');if(b)b.closest('.card').scrollIntoView({block:'nearest'});});
  }else{
-  if(own&&!inDeck)btn(S.deck.length<DECK?'Desteye al':'Değiştir',()=>{if(S.deck.length<DECK){S.deck.push(k);save();after();}else{crReplace=true;crRender();}},true);
+  if(!own&&avail(k))btn('Satın al · '+PRICE[k]+' 🪙',()=>{buy(k);crRender();},true);
+   if(own&&!inDeck)btn(S.deck.length<DECK?'Desteye al':'Değiştir',()=>{if(S.deck.length<DECK){S.deck.push(k);save();after();}else{crReplace=true;crRender();}},true);
   if(own&&inDeck&&S.deck.length>1)btn('Çıkar',()=>{S.deck=S.deck.filter(x=>x!==k);save();after();});
   if(own&&(S.levels[k]||1)<MAXLV)btn('Geliştir',()=>{h65Selected=k;page('upgrade');},true);
   btn('Bilgi',()=>{h65Selected=k;page('upgrade');});
@@ -1742,7 +1743,15 @@ window.__gen={get B(){return B},get S(){return S},get SEL(){return SEL},w2c(x,y)
 </script>
 
 <style id="general-deck-v71">
-#g [data-page=cards] #h65Army{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 8px}
+#g [data-page=cards] #h65Army{min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden;padding:0 2px 4px}
+#g #h65Army>.crdeckhead,#g #h65Army>.crdeck,#g #h65Army>.cractions{flex:none}
+#g .crcollection{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;padding-bottom:8px}
+#g .crdeck .crcard img{max-height:clamp(36px,8dvh,84px)}
+#g .crcard.crforsale{border-color:#d4b46b}
+#g .crcard.crforsale .crlv{background:#68512a;color:#fff0c0}
+#g .crcard.crtarget{border-color:#b9e08f;box-shadow:0 0 0 1px #b9e08f inset}
+#g .crcard:focus-visible{outline:2px solid #fff1a7;outline-offset:-3px}
+@media(max-height:480px){#g .crdeck .crcard img{max-height:26px}#g .crdeck .crcard .crname{min-height:12px;font-size:9px}#g .crdeck .crcard.crempty{min-height:45px}}
 #g .crdeckhead{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#f5dca4;padding:7px 3px 5px;font-size:12px}
 #g .crdeckhead span{font-size:10px;color:#c8d7d0;font-weight:700}
 #g .crdeck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:8px;background:linear-gradient(135deg,#333a30,#20271e);border:1px solid #a89465;border-radius:9px;box-shadow:inset 0 2px 10px #0008}
