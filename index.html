@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V8.3</title>
+<title>GENERAL — V8.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -777,7 +777,15 @@ function separateUnits(){
 function updateFront(){B.front=[0,1].map(team=>LANES.map((_,ln)=>{let n=0,visible=0,progress=0;for(const u of B.units){if(u.team!==team||u.fly||u.hp<=0||u.lane!==ln)continue;const v=(.4+.6*u.hp/u.max)*Math.sqrt(types[u.type].cost/1.25);n+=v;if(!hidden(u))visible+=v;progress+=v*clamp((mir(team,u.x)-BASE[0])/(BASE[1]-BASE[0]),0,1);}return {n,visible,progress:n?progress/n:0};}));}
 function formationSpeed(u){if(u.fly||MOVE[u.type]!=='foot')return 1;let best=null,dist=Infinity;for(const v of nearby(u,2.1)){if(v.team!==u.team||v.hp<=0||v.lane!==u.lane||types[v.type].cls!=='arm')continue;const ahead=(v.x-u.x)*(u.team?-1:1),dy=Math.abs(v.y-u.y);if(ahead>.25&&ahead<1.65&&dy<.85&&ahead<dist){best=v;dist=ahead;}}if(!best)return 1;return dist<.85?.62:Math.min(1,Math.max(.72,types[best.type].spd/types[u.type].spd+.12));}
 function inCover(u){return !u.fly&&MOVE[u.type]==='foot'&&B.zones.some(z=>z.team===u.team&&z.k==='trench'&&z.t<z.dur&&u.x>=z.x0&&u.x<=z.x1&&u.y>=z.y0&&u.y<=z.y1);}
-function moraleTick(u,dt){if(u.fly||types[u.type].cls==='arm')return false;u.morale=clamp((u.morale??1)+dt*(u.supT>B.time?-.15:inCover(u)?.15:.09),0,1);if(u.hp/u.max<.25&&u.morale<.35&&!(u.retreatUntil>B.time)&&!(u.rallyAt>B.time)){u.retreatUntil=B.time+2.2;u.rallyAt=B.time+10;u.lock=null;}return u.retreatUntil>B.time;}
+/* V8.4: bounded withdrawal under pressure, symmetric for both teams. Heavy siege tanks retain their assault role. */
+function moraleTick(u,dt){
+ if(u.fly||u.type==='heavy')return false;
+ const armor=types[u.type].cls==='arm',suppressed=u.supT>B.time,recentHit=Number.isFinite(u.hitT)&&B.time-u.hitT<1.25;
+ if(!armor)u.morale=clamp((u.morale??1)+dt*(suppressed?-.15:inCover(u)?.15:.09),0,1);
+ const ratio=u.hp/u.max,panic=!armor&&ratio<.25&&u.morale<.35,critical=ratio<.20&&(suppressed||recentHit);
+ if((panic||critical)&&!(u.retreatUntil>B.time)&&!(u.rallyAt>B.time)){u.retreatUntil=B.time+2.2;u.rallyAt=B.time+10;u.lock=null;}
+ return u.retreatUntil>B.time;
+}
 function retreatMove(u,dt,zm){const goal=BASE[u.team]+(u.team?-.55:.55),dx=goal-u.x,st=Math.min(Math.abs(dx),types[u.type].spd*SPD_MUL*zm*.82*dt);u.x+=Math.sign(dx)*st;u.mv=st>1e-6;u.lock=null;}
 function tryFlank(u,t){if(u.fly||!['cav','acar'].includes(u.type)||B.tick%15!==0||u.flankAt>B.time||u.flankUntil>B.time||!B.front||(!t.base&&hyp(t.x-u.x,t.y-u.y)<types[u.type].range+2))return;const own=mir(u.team,u.x);if(own>BASE[0]+1.9)return;const enemy=B.front[1-u.team],all=B.front[u.team],cur=u.lane;const score=i=>enemy[i].visible*.9+all[i].n*.45;let best=cur;for(const i of [cur-1,cur+1])if(i>=0&&i<3&&score(i)+1.5<score(best))best=i;if(best!==cur){u.lane=best;u.flankAt=B.time+16;u.flankUntil=B.time+8;u.lock=null;}}
 function advanceRoute(u,t){if(!u.fly&&u.flankUntil>B.time&&Math.abs(u.y-LANES[u.lane])>.18)return {x:u.x,y:LANES[u.lane]};return route(u,t);}
@@ -798,16 +806,16 @@ function formationLink(u){
  const ahead=mates.filter(v=>(v.x-u.x)*dir>.18);
  const tanks=ahead.filter(v=>types[v.type].cls==='arm'&&squadRole(v)==='front');
  const fronts=ahead.filter(v=>squadRole(v)==='front');
- const options=tanks.length?tanks:role==='front'?[]:fronts;
+ const options=role==='rear'&&fronts.length?fronts:tanks.length?tanks:role==='front'?[]:fronts;
  if(!options.length)return null;
  const lead=options.reduce((a,b)=>Math.abs(a.x-u.x)<=Math.abs(b.x-u.x)?a:b);
- return {lead,gap:(lead.x-u.x)*dir,desired:role==='rear'?1.65:role==='support'?1.1:.95};
+ return {lead,gap:(lead.x-u.x)*dir,desired:role==='rear'?1.85:role==='support'?1.1:.95};
 }
 function formationRoute(u,t,w){
  if(u.fly||u.flankUntil>B.time||Math.abs(u.x-10)<1.65||Math.abs(w.x-10)<.95)return w;
  const dir=u.team?-1:1,forward=(w.x-u.x)*dir;
  if(forward<.18)return w;
- const mates=squadAllies(u,3.3),role=squadRole(u),center=LANES[u.lane];
+ const mates=squadAllies(u,3.3).filter(v=>!(v.retreatUntil>B.time)&&!(v.flankUntil>B.time)),role=squadRole(u),center=LANES[u.lane];
  if(!mates.length)return w;
  const close=!t.base&&hyp(t.x-u.x,t.y-u.y)<types[u.type].range+1.8;
  const side=(u.slot||0)<0?-1:(u.slot||0)>0?1:(u.team?-1:1);
@@ -996,7 +1004,7 @@ function aiTick(dt){
  if(B.aiT>0)return;B.aiT=L.think*(.7+B.rng()*.6);
  if(!L.react){if(!B.plan)B.plan=aiPlan();if(B.en[1]>=types[B.plan].cost){deploy(B.plan,1,aiLane());B.plan=null;}return;}
  const th=aiThreat();
- if(B.aiWave&&(B.time>B.aiWave.until||!B.units.includes(B.aiWave.lead)||B.aiWave.lead.hp<=0||aiLocal(B.aiWave.lane).some(u=>u!==B.aiWave.lead&&u.type===B.aiWave.k)))B.aiWave=null;
+ if(B.aiWave&&(B.time>B.aiWave.until||!B.units.includes(B.aiWave.lead)||B.aiWave.lead.hp<=0||B.aiWave.lead.retreatUntil>B.time||aiLocal(B.aiWave.lane).some(u=>u!==B.aiWave.lead&&u.type===B.aiWave.k)))B.aiWave=null;
  if(th.front){
    const k=aiCounter(th);if(k){deploy(k,1,th.lane);return;}
    const viable=aiCounterViable(th);
