@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GENERAL — V8.4</title>
+<title>GENERAL — V8.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <style>
@@ -777,15 +777,7 @@ function separateUnits(){
 function updateFront(){B.front=[0,1].map(team=>LANES.map((_,ln)=>{let n=0,visible=0,progress=0;for(const u of B.units){if(u.team!==team||u.fly||u.hp<=0||u.lane!==ln)continue;const v=(.4+.6*u.hp/u.max)*Math.sqrt(types[u.type].cost/1.25);n+=v;if(!hidden(u))visible+=v;progress+=v*clamp((mir(team,u.x)-BASE[0])/(BASE[1]-BASE[0]),0,1);}return {n,visible,progress:n?progress/n:0};}));}
 function formationSpeed(u){if(u.fly||MOVE[u.type]!=='foot')return 1;let best=null,dist=Infinity;for(const v of nearby(u,2.1)){if(v.team!==u.team||v.hp<=0||v.lane!==u.lane||types[v.type].cls!=='arm')continue;const ahead=(v.x-u.x)*(u.team?-1:1),dy=Math.abs(v.y-u.y);if(ahead>.25&&ahead<1.65&&dy<.85&&ahead<dist){best=v;dist=ahead;}}if(!best)return 1;return dist<.85?.62:Math.min(1,Math.max(.72,types[best.type].spd/types[u.type].spd+.12));}
 function inCover(u){return !u.fly&&MOVE[u.type]==='foot'&&B.zones.some(z=>z.team===u.team&&z.k==='trench'&&z.t<z.dur&&u.x>=z.x0&&u.x<=z.x1&&u.y>=z.y0&&u.y<=z.y1);}
-/* V8.4: bounded withdrawal under pressure, symmetric for both teams. Heavy siege tanks retain their assault role. */
-function moraleTick(u,dt){
- if(u.fly||u.type==='heavy')return false;
- const armor=types[u.type].cls==='arm',suppressed=u.supT>B.time,recentHit=Number.isFinite(u.hitT)&&B.time-u.hitT<1.25;
- if(!armor)u.morale=clamp((u.morale??1)+dt*(suppressed?-.15:inCover(u)?.15:.09),0,1);
- const ratio=u.hp/u.max,panic=!armor&&ratio<.25&&u.morale<.35,critical=ratio<.20&&(suppressed||recentHit);
- if((panic||critical)&&!(u.retreatUntil>B.time)&&!(u.rallyAt>B.time)){u.retreatUntil=B.time+2.2;u.rallyAt=B.time+10;u.lock=null;}
- return u.retreatUntil>B.time;
-}
+function moraleTick(u,dt){if(u.fly||types[u.type].cls==='arm')return false;u.morale=clamp((u.morale??1)+dt*(u.supT>B.time?-.15:inCover(u)?.15:.09),0,1);if(u.hp/u.max<.25&&u.morale<.35&&!(u.retreatUntil>B.time)&&!(u.rallyAt>B.time)){u.retreatUntil=B.time+2.2;u.rallyAt=B.time+10;u.lock=null;}return u.retreatUntil>B.time;}
 function retreatMove(u,dt,zm){const goal=BASE[u.team]+(u.team?-.55:.55),dx=goal-u.x,st=Math.min(Math.abs(dx),types[u.type].spd*SPD_MUL*zm*.82*dt);u.x+=Math.sign(dx)*st;u.mv=st>1e-6;u.lock=null;}
 function tryFlank(u,t){if(u.fly||!['cav','acar'].includes(u.type)||B.tick%15!==0||u.flankAt>B.time||u.flankUntil>B.time||!B.front||(!t.base&&hyp(t.x-u.x,t.y-u.y)<types[u.type].range+2))return;const own=mir(u.team,u.x);if(own>BASE[0]+1.9)return;const enemy=B.front[1-u.team],all=B.front[u.team],cur=u.lane;const score=i=>enemy[i].visible*.9+all[i].n*.45;let best=cur;for(const i of [cur-1,cur+1])if(i>=0&&i<3&&score(i)+1.5<score(best))best=i;if(best!==cur){u.lane=best;u.flankAt=B.time+16;u.flankUntil=B.time+8;u.lock=null;}}
 function advanceRoute(u,t){if(!u.fly&&u.flankUntil>B.time&&Math.abs(u.y-LANES[u.lane])>.18)return {x:u.x,y:LANES[u.lane]};return route(u,t);}
@@ -806,16 +798,16 @@ function formationLink(u){
  const ahead=mates.filter(v=>(v.x-u.x)*dir>.18);
  const tanks=ahead.filter(v=>types[v.type].cls==='arm'&&squadRole(v)==='front');
  const fronts=ahead.filter(v=>squadRole(v)==='front');
- const options=role==='rear'&&fronts.length?fronts:tanks.length?tanks:role==='front'?[]:fronts;
+ const options=tanks.length?tanks:role==='front'?[]:fronts;
  if(!options.length)return null;
  const lead=options.reduce((a,b)=>Math.abs(a.x-u.x)<=Math.abs(b.x-u.x)?a:b);
- return {lead,gap:(lead.x-u.x)*dir,desired:role==='rear'?1.85:role==='support'?1.1:.95};
+ return {lead,gap:(lead.x-u.x)*dir,desired:role==='rear'?1.65:role==='support'?1.1:.95};
 }
 function formationRoute(u,t,w){
  if(u.fly||u.flankUntil>B.time||Math.abs(u.x-10)<1.65||Math.abs(w.x-10)<.95)return w;
  const dir=u.team?-1:1,forward=(w.x-u.x)*dir;
  if(forward<.18)return w;
- const mates=squadAllies(u,3.3).filter(v=>!(v.retreatUntil>B.time)&&!(v.flankUntil>B.time)),role=squadRole(u),center=LANES[u.lane];
+ const mates=squadAllies(u,3.3),role=squadRole(u),center=LANES[u.lane];
  if(!mates.length)return w;
  const close=!t.base&&hyp(t.x-u.x,t.y-u.y)<types[u.type].range+1.8;
  const side=(u.slot||0)<0?-1:(u.slot||0)>0?1:(u.team?-1:1);
@@ -958,34 +950,15 @@ function aiCounter(th){
  const safeSeconds=th.urgent?0:remaining/Math.max(.15,types[th.front.type].spd*SPD_MUL);
  return aiPickCounter(ranked,viable,B.en[1],safeSeconds,rate(1));
 }
-/* V8.3: choose combined-arms groups using live friendly formations. */
-const AI_FRONT=['rifle','storm','ltank','mtank','heavy','acar'];
-const AI_ESCORT=['rifle','storm','mg','at','mortar','aa','fighter'];
-const AI_REAR=['gun','mortar','atgun','aa'];
-function aiLocal(lane){return B.units.filter(u=>u.team===1&&u.hp>0&&u.lane===lane&&u.x>=10&&!(u.retreatUntil>B.time));}
-function aiSupport(k,lane){
- const own=aiLocal(lane),pool=B.L.pool;
- const can=x=>pool[x]>0&&B.deck.includes(x)&&types[k].cost+types[x].cost<=ECAP;
- if(AI_REAR.includes(k)){
-  if(own.some(u=>AI_FRONT.includes(u.type)))return null;
-  const front=['rifle','storm','ltank','acar','mtank','heavy'].find(can);
-  return front?{first:front,second:k}:null;
- }
+function aiSupport(k){
  if(!['heavy','ltank','mtank','acar','zeppelin'].includes(k))return null;
- const choices=k==='zeppelin'?['fighter','aa','mg','rifle']:['mg','storm','rifle','at','mortar','aa','fighter'];
- const escorts=k==='zeppelin'?['fighter','aa','mg','rifle']:AI_ESCORT;
- if(own.some(u=>escorts.includes(u.type)))return null;
- const escort=choices.find(can);
- return escort?{first:k,second:escort}:null;
+ const list=k==='zeppelin'?['fighter','aa','mg','rifle']:['mg','storm','rifle','at','mortar','aa','fighter'];
+ return list.find(x=>B.L.pool[x]>0&&types[k].cost+types[x].cost<=ECAP)||null;
 }
-function aiAttackLane(k){
+function aiAttackLane(){
  const own=[0,0,0],foe=[0,0,0];
  for(const u of B.units){if(u.hp<=0)continue;const v=Math.sqrt(types[u.type].cost)*(.5+.5*u.hp/u.max);if(u.team)own[u.lane]+=v;else if(aiVisible(u))foe[u.lane]+=v;}
- const scores=own.map((v,i)=>{
-  const local=aiLocal(i),front=local.some(u=>AI_FRONT.includes(u.type)),escort=local.some(u=>AI_ESCORT.includes(u.type));
-  const synergy=AI_REAR.includes(k)?(front?2.6:0):types[k]?.cls==='arm'?(escort?1.2:0):AI_ESCORT.includes(k)&&front?1.2:0;
-  return Math.min(v,4)*.45-foe[i]*.85+synergy-Math.max(0,v-5)*.5;
- }),best=Math.max(...scores);
+ const scores=own.map((v,i)=>Math.min(v,4)*.45-foe[i]*.85),best=Math.max(...scores);
  const ties=[0,1,2].filter(i=>Math.abs(scores[i]-best)<1e-9);return ties[B.rng()*ties.length|0];
 }
 /* V8.1 AI liveness: bound tactical saving; all deployments still use the shared energy gate. */
@@ -997,20 +970,20 @@ function aiTick(dt){
      const threat=aiThreat(),counters=threat.front?aiCounterViable(threat).filter(k=>affordable.includes(k)&&aiEffect(k,threat.front)>0):[];
      const best=counters.sort((a,b)=>aiEffect(b,threat.front)-aiEffect(a,threat.front)||types[a].cost-types[b].cost)[0];
      const k=best||(affordable.includes(B.plan)?B.plan:null)||(B.aiWave&&affordable.includes(B.aiWave.k)?B.aiWave.k:null)||affordable.slice().sort((a,b)=>types[a].cost-types[b].cost)[0];
-     if(deploy(k,1,best?threat.lane:aiAttackLane(k))){B.plan=null;B.aiWave=null;B.aiT=L.think*(.7+B.rng()*.6);}
+     if(deploy(k,1,best?threat.lane:aiAttackLane())){B.plan=null;B.aiWave=null;B.aiT=L.think*(.7+B.rng()*.6);}
    }
    return; // When even the cheapest card is unaffordable, save rather than buying terrain or supply.
  }
  if(B.aiT>0)return;B.aiT=L.think*(.7+B.rng()*.6);
  if(!L.react){if(!B.plan)B.plan=aiPlan();if(B.en[1]>=types[B.plan].cost){deploy(B.plan,1,aiLane());B.plan=null;}return;}
  const th=aiThreat();
- if(B.aiWave&&(B.time>B.aiWave.until||!B.units.includes(B.aiWave.lead)||B.aiWave.lead.hp<=0||B.aiWave.lead.retreatUntil>B.time||aiLocal(B.aiWave.lane).some(u=>u!==B.aiWave.lead&&u.type===B.aiWave.k)))B.aiWave=null;
+ if(B.aiWave&&B.time>B.aiWave.until)B.aiWave=null;
  if(th.front){
    const k=aiCounter(th);if(k){deploy(k,1,th.lane);return;}
    const viable=aiCounterViable(th);
    if(viable.length)return;
  }
- if(B.aiWave){const w=B.aiWave;if(B.en[1]>=types[w.k].cost){if(deploy(w.k,1,w.lane))B.aiWave=null;}return;}
+ if(B.aiWave){const w=B.aiWave;if(B.en[1]>=types[w.k].cost){deploy(w.k,1,w.lane);B.aiWave=null;}return;}
  if(L.terr&&L.terr.length&&B.tCool<=0){
    const adv=B.units.filter(u=>aiVisible(u)&&!u.fly&&u.x>7).length,own=B.units.filter(u=>u.team===1&&u.hp>0).length;
    const k=L.terr[B.rng()*L.terr.length|0];
@@ -1018,12 +991,10 @@ function aiTick(dt){
  }
  if(!th.front&&B.eco[1]<Math.min(L.eco,ECO_MAX)&&B.en[1]>=ecoCost(B.eco[1])+2&&B.rng()<.5){upgradeEco(1);return;}
  if(!B.plan)B.plan=aiPlan();
- const k=B.plan,lane=aiAttackLane(k),pair=aiSupport(k,lane);
- const first=pair?pair.first:k,budget=types[first].cost+(pair?types[pair.second].cost:0);
+ const k=B.plan,support=aiSupport(k),budget=types[k].cost+(support?types[support].cost:0);
  if(B.en[1]<budget)return;
- if(!deploy(first,1,lane))return;
- B.plan=null;
- if(pair)B.aiWave={k:pair.second,lane,lead:B.units[B.units.length-1],until:B.time+Math.max(5,L.think*3)};
+ const lane=aiAttackLane();deploy(k,1,lane);B.plan=null;
+ if(support)B.aiWave={k:support,lane,until:B.time+Math.max(5,L.think*3)};
 }
 /* V8.1: identical energy rules; upgrades must be paid. */
 const rate=t=>BASE_INC+(B.eco[t]-1)*ECO_STEP;
@@ -1075,7 +1046,7 @@ function replay(I,log,ticks){const keep=B;startBattle(I);B.sim=true;let k=0;whil
 const out={hash:stateHash(B),tick:B.tick,ended:B.ended,winner:B.winner};B=keep;return out;}
 function finish(winner,reason){if(B.ended)return;B.ended=true;B.running=false;B.winner=winner;if(B.sim)return;H.end(winner,reason);}
 /* Node.js ve testler için dışa açılan yüzey */
-const ENGINE={H,STEP,aiSupport,aiAttackLane,nearby,formationSpeed,formationRoute,squadRole,squadSpeed,formationLink,separateUnits,updateFront,moraleTick,inCover,TG,FLY_Z,LOCK_PAD,CLS,AR_MUL,SPD_MUL,M_PER,MAPGEO,setGeo,BASE,tierOf,mul,P_ISO,P_VERT,types,ORDER,TERR,LEVELS,CHAPS,LANES,startBattle,update,cmd,runCmd,replay,stateHash,finish,get B(){return B},set B(v){B=v}};
+const ENGINE={H,STEP,nearby,formationSpeed,formationRoute,squadRole,squadSpeed,formationLink,separateUnits,updateFront,moraleTick,inCover,TG,FLY_Z,LOCK_PAD,CLS,AR_MUL,SPD_MUL,M_PER,MAPGEO,setGeo,BASE,tierOf,mul,P_ISO,P_VERT,types,ORDER,TERR,LEVELS,CHAPS,LANES,startBattle,update,cmd,runCmd,replay,stateHash,finish,get B(){return B},set B(v){B=v}};
 if(typeof module!=='undefined'&&module.exports)module.exports=ENGINE;
 </script>
 <script>
