@@ -2,6 +2,7 @@
    V4.51: coalesced scheduling and fair processing of pending atlases.
    V4.52: adjacent-direction atlas fallback prevents visual model switching during turns.
    V4.53: nearest same-team atlas for turns up to 90 degrees.
+   V4.54: temporary mirrored same-team view for otherwise unsupported sharp turns.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
@@ -123,7 +124,31 @@ function nearbyAtlas(type,d,team){
  }
  return undefined;
 }
-function draw(g,type,d,s,f,scale,team=0){if(!enabled||!counts[s])return false;d=normalize(d);team=teamId(team);let e=cache.get(key(type,d,team));if(!e){request(type,d,team);e=nearbyAtlas(type,d,team);if(!e)return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);return true;}
+// A reflected view has the requested screen-facing direction, unlike a distant
+// unreflected atlas. Use it temporarily only when the existing nearby fallback
+// cannot help. The exact, non-reflected atlas is always requested and preferred.
+function reflectedAtlas(type,d,team){
+ const reflected=normalize(-d);
+ return reflected===d?undefined:cache.get(key(type,reflected,team));
+}
+function draw(g,type,d,s,f,scale,team=0){
+ if(!enabled||!counts[s])return false;
+ d=normalize(d);team=teamId(team);
+ let e=cache.get(key(type,d,team)),flip=false;
+ if(!e){
+  request(type,d,team);
+  e=nearbyAtlas(type,d,team);
+  if(!e){e=reflectedAtlas(type,d,team);flip=!!e;}
+  if(!e)return false;
+ }
+ e.last=++serial;
+ const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];
+ const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);
+ if(flip){g.save();g.scale(-1,1);}
+ try{g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);}
+ finally{if(flip)g.restore();}
+ return true;
+}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
 root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
 refreshDisk();if(enabled){request('rifle',3,0);request('rifle',7,1);}
