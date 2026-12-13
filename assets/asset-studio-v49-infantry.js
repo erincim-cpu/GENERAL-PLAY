@@ -22,10 +22,10 @@ function pose(state,t,key='rifle'){
  thighL:[moving?swing*Math.sin(a):0,0,0],thighR:[moving?-swing*Math.sin(a):0,0,0],
  shinL:[moving?Math.max(0,-Math.sin(a))*(running?1.10:.66):0,0,0],shinR:[moving?Math.max(0,Math.sin(a))*(running?1.10:.66):0,0,0],
  gun:[0,0,-impact*.06]};
- // GRAPHICS 1.1: rifle reference gait. Keep both hands on the moving weapon.
- if(key==='rifle'&&!death){
+ // GRAPHICS 1.2: extend the planted-foot reference gait to all four infantry classes.
+ if(!death){
   if(moving){
-   const stride=running?.72:.44;
+   const stride=(running?.72:.44)*v.stride;
    const phase=Math.sin(a);
    for(const [suffix,sign] of [['L',1],['R',-1]]){
     const step=phase*sign;
@@ -36,21 +36,21 @@ function pose(state,t,key='rifle'){
    // The planted boot remains level; the other clears the ground.
    const reach=suffix=>.37*Math.cos(r['thigh'+suffix][0])+.31*Math.cos(r['thigh'+suffix][0]+r['shin'+suffix][0]);
    r.root[1]=.80+Math.max(reach('L'),reach('R'))-.68;
-   r.torso[0]=running?.22:.07;
+   r.torso[0]=(running?.22:.07)+v.lean;
    r.torso[1]=.075*Math.sin(a);
    r.torso[2]=.035*Math.cos(a);
    r.head[1]=-.045*Math.sin(a);
-   r.gun[1]=-.055+(running?.012:.006)*Math.cos(a*2);
+   r.gun[1]=-(key==='at'?.018:key==='mg'?.035:.055)+(running?.012:.006)*v.bob*Math.cos(a*2);
   }else if(fire){
    // Anticipation, sharp recoil, damped recovery; no combat timing changes.
    const kick=q<.20?0:q<.40?(q-.20)/.20:Math.exp(-8*(q-.40))*(1-q)/.60;
    const aim=Math.sin(Math.PI*q);
-   r.gun[1]=.035*aim;
+   r.gun[1]=(key==='at'?.012:.035)*aim;
    r.gun[2]=-.075*kick;
-   r.torso[0]=-.055*kick;
+   r.torso[0]=v.lean-.055*kick;
    r.head[0]=.035*aim;
   }else{
-   r.torso[0]=.018*Math.sin(a);
+   r.torso[0]=v.lean+.018*Math.sin(a);
    r.gun[1]=.006*Math.sin(a);
   }
  }
@@ -134,7 +134,7 @@ function build(T,key='rifle'){
   tracks.push(new T.VectorKeyframeTrack('p_root.position',times,poses.flatMap(p=>p.root)));
   tracks.push(new T.VectorKeyframeTrack('p_gun.position',times,poses.flatMap(p=>[gunOrigin[0]+p.gun[0],gunOrigin[1]+p.gun[1],gunOrigin[2]+p.gun[2]])));
   for(const [k,name] of Object.entries(names)){const values=poses.flatMap(p=>{let q;if(state!=='death'&&/^(upper|lower)[LR]$/.test(k)){q=arms(T,p,key,k.endsWith('L')?-1:1)[k.startsWith('upper')?0:1];}else q=new T.Quaternion().setFromEuler(new T.Euler(...p[k],'XYZ'));return [q.x,q.y,q.z,q.w];});tracks.push(new T.QuaternionKeyframeTrack(name+'.quaternion',times,values));}
-  for(const suffix of ['L','R']){const vals=poses.flatMap(p=>{const a=state==='death'?0:-p['thigh'+suffix][0]-p['shin'+suffix][0];const q=new T.Quaternion().setFromEuler(new T.Euler(a*(key==='rifle'?1:.82),0,0));return[q.x,q.y,q.z,q.w];});tracks.push(new T.QuaternionKeyframeTrack('p_ankle'+suffix+'.quaternion',times,vals));}
+  for(const suffix of ['L','R']){const vals=poses.flatMap(p=>{const a=state==='death'?0:-p['thigh'+suffix][0]-p['shin'+suffix][0];const q=new T.Quaternion().setFromEuler(new T.Euler(a,0,0));return[q.x,q.y,q.z,q.w];});tracks.push(new T.QuaternionKeyframeTrack('p_ankle'+suffix+'.quaternion',times,vals));}
   return new T.AnimationClip(state,duration,tracks);
  });
  const initial=pose('idle',0,key);
