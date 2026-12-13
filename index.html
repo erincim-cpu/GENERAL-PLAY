@@ -413,7 +413,7 @@ window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,
 <script src="assets/asset14-directional.js"></script>
 <script src="assets/asset15-directional.js"></script>
 <script src="assets/asset16-directional.js"></script>
-<script src="assets/asset-studio-model-rig.js?v=38"></script><script src="assets/asset-studio-v50-tanks.js?v=50"></script><script src="assets/asset-studio-v49-infantry.js?v=49"></script><script src="assets/asset-studio-v50-support.js?v=50"></script><script src="assets/asset-studio-v45-units.js?v=45"></script><script src="assets/graphics-v48-palette.js?v=48"></script><script src="assets/graphics-v4-disk.js?v=50"></script><script src="assets/graphics-v4-auto.js?v=50"></script><script src="assets/graphics-v2.js?v=48"></script>
+<script src="assets/asset-studio-model-rig.js?v=38"></script><script src="assets/asset-studio-v50-tanks.js?v=50"></script><script src="assets/asset-studio-v49-infantry.js?v=49"></script><script src="assets/asset-studio-v50-support.js?v=50"></script><script src="assets/asset-studio-v45-units.js?v=45"></script><script src="assets/graphics-v48-palette.js?v=48"></script><script src="assets/graphics-v4-disk.js?v=50"></script><script src="assets/graphics-v4-auto.js?v=58"></script><script src="assets/graphics-v2.js?v=48"></script>
 <script src="assets/graphics-v2-config.js"></script>
 <script src="assets/graphics-v2-pilot.js?v=50"></script>
 <script>
@@ -1341,12 +1341,12 @@ function directionalFlyer(u){
  const ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
  let dir=u._a01dir??a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
  if(u.aimX!=null&&ft<rate+.6&&!u.mv){const target=p(u.aimX,u.aimY??u.y);dir=a.direction(target.x-q.x,target.y-q.y,dir);}
- else if(u._a01x!=null&&u.mv)dir=a.direction(q.x-u._a01x,q.y-u._a01y,dir);
+ else if(u._a01x!=null&&u.mv)dir=a58Direction(a,q.x-u._a01x,q.y-u._a01y,dir);
  u._a01dir=dir;u._a01x=q.x;u._a01y=q.y;
  const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);
  A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir,T});if(A01last.size>500)A01last.delete(A01last.keys().next().value);
  const bt=T-(u.born??-9),k=bt<.4?.5+.5*bt/.4:1,z=u.type==='zeppelin',bob=Math.sin(T*(z?1.4:3)+u.ph)*(z?2:3);
- const state=ft>=0&&ft<dur?'fire':u.mv?'run':'walk',frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(T*(z?6:12)+(u.ph||0))%a.counts[state];
+ const state=ft>=0&&ft<dur?'fire':u.mv?'run':'walk',frame=a58Frame(u,T,state,ft,dur,a.counts[state]);
  ctx.save();ctx.translate(q.x,q.y-FLY_Z*k+bob);ctx.scale(US*k,US*k);a.draw(ctx,dir,state,frame,z?205:130,u.team);ctx.restore();
  const by=q.y-FLY_Z*k+bob-(z?62:35);ctx.fillStyle='#111';ctx.fillRect(q.x-15,by,30,5);ctx.fillStyle=u.team?'#cf5b4b':'#6aa7cc';ctx.fillRect(q.x-15,by,30*Math.max(0,u.hp/u.max),5);
 }
@@ -1367,19 +1367,38 @@ if(fired){row=team?3:2;fi=Math.min(3,Math.floor((BASE_RATE-B.bcool[team])/.4*4))
 ctx.save();if(team)ctx.scale(-1,1);sp3('hq',team,row,fi);if(B.bhit&&B.time-B.bhit[team]<.1){ctx.globalAlpha=.55;sp3('hq',team,row,fi,'w');ctx.globalAlpha=1;}ctx.restore();return -SP3H.hq-6;}
 /* Asset 01 display-only state: direction follows projected movement or aim. */
 const A01last=new Map(), A01dead=new WeakMap();
+// V4.58 render-only animation clocks: preserve stride phase across speed changes.
+const A58clock=new WeakMap();
+function a58Frame(u,T,state,ft,dur,n){
+ if(state==='fire')return Math.max(0,Math.min(n-1,Math.floor(ft/dur*n)));
+ const rate=state==='run'?13:state==='walk'?8:3;
+ let c=A58clock.get(u);
+ if(!c||T<c.t){c={t:T,phase:((u.ph||0)%n+n)%n/n};A58clock.set(u,c);}
+ const dt=Math.max(0,Math.min(.12,T-c.t));c.t=T;
+ c.phase=(c.phase+dt*rate/n)%1;
+ return Math.min(n-1,Math.floor(c.phase*n));
+}
+function a58Direction(a,dx,dy,old){
+ if(Math.hypot(dx,dy)<.08)return old;
+ const next=a.direction(dx,dy,old);if(next===old)return old;
+ // Extra 6 degrees around the sector boundary prevents oscillating sprites.
+ const angle=Math.atan2(dx,-dy),center=old*Math.PI/4;
+ const delta=Math.abs(Math.atan2(Math.sin(angle-center),Math.cos(angle-center)));
+ return delta<=Math.PI/8+Math.PI/30?old:next;
+}
 function directionalAsset(t){if(userSP3Keys.has(t))return null;const legacy=t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:t==='gun'?window.GeneralAsset06:t==='mortar'?window.GeneralAsset07:t==='atgun'?window.GeneralAsset08:t==='aa'?window.GeneralAsset09:t==='acar'?window.GeneralAsset10:t==='ltank'?window.GeneralAsset11:t==='mtank'?window.GeneralAsset12:t==='heavy'?window.GeneralAsset13:t==='fighter'?window.GeneralAsset14:t==='bomber'?window.GeneralAsset15:t==='zeppelin'?window.GeneralAsset16:null;return window.GeneralGraphicsV2?window.GeneralGraphicsV2.adapt(t,legacy):legacy;}
 function a01Live(u,T,live){
  const a=directionalAsset(u.type),q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
  const goal=p(BASE[u.team?0:1],7);
  let dir=u._a01dir??a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
  if(live&&u.aimX!=null&&ft<rate+.6&&!u.mv){const t=p(u.aimX,u.aimY??u.y);dir=a.direction(t.x-q.x,t.y-q.y,dir);}
- else if(live&&u.mv&&u._a01x!=null)dir=a.direction(q.x-u._a01x,q.y-u._a01y,dir);
+ else if(live&&u.mv&&u._a01x!=null)dir=a58Direction(a,q.x-u._a01x,q.y-u._a01y,dir);
  u._a01x=q.x;u._a01y=q.y;u._a01dir=dir;
  if(live){if(!u.mv)u._a01moving=null;else if(u._a01moving==null)u._a01moving=T;
   const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir,T});
   if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
  const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
- const frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(Math.max(0,T)*(state==='run'?13:state==='walk'?8:3)+(u.ph||0))%a.counts[state];
+ const frame=a58Frame(u,T,state,ft,dur,a.counts[state]);
  a.draw(ctx,dir,state,frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104,u.team);
 }
 function a01Dead(d){
@@ -1494,11 +1513,11 @@ ctx.restore();
 }
 function drawFx(){
 for(const f of B.fx){const k=f.t/f.max;
-if(f.k==='flash'){ctx.globalAlpha=.4*(1-k);ell(f.x,f.y,18,11,'#ffc45a');ctx.globalAlpha=1;ell(f.x,f.y,8*(1-k)+2,5*(1-k)+1,'#fff1b0');}
+if(f.k==='flash'){const t=1-k;ctx.globalAlpha=.35*t;ell(f.x,f.y,18*t+3,11*t+2,'#ed9b3d');ctx.globalAlpha=t;ell(f.x,f.y,8*t+2,5*t+1,'#fff1b0');ctx.globalAlpha=1;}
 else if(f.k==='splash'){ctx.globalAlpha=1-k;for(let a=0;a<4;a++)ell(f.x+(a-1.5)*5,f.y-8*Math.sin(Math.PI*k)-a%2*3,2.2,1.6,'#4a3a22');ctx.globalAlpha=1;}
 else if(f.k==='hit'){ctx.globalAlpha=1-k;for(let a=0;a<5;a++){const t=a*1.26+f.x,l=3+9*k;line(f.x+Math.cos(t)*l*.4,f.y+Math.sin(t)*l*.4,f.x+Math.cos(t)*l,f.y+Math.sin(t)*l,2,'#ffd27a');}ctx.globalAlpha=1;}
-else if(f.k==='boom'){ctx.globalAlpha=1-k;ell(f.x,f.y-f.r*k*.6,f.r*(.5+k),f.r*(.35+k*.6),'#7d776a');ell(f.x,f.y,f.r*(.3+k*.5)*(1-k),f.r*(.25+k*.3)*(1-k),'#ff9a3c');ctx.globalAlpha=1;}
-else if(f.k==='puff'){ctx.globalAlpha=(1-k)*.8;ell(f.x,f.y-30*k,8+10*k,6+8*k,'#8d877a');ctx.globalAlpha=1;}
+else if(f.k==='boom'){const t=Math.max(0,1-k),r=f.r;ctx.globalAlpha=t*.65;ell(f.x,f.y-r*k*.55,r*(.5+k),r*(.35+k*.6),'#49443d');if(!RM&&B.fx.length<100){for(let i=0;i<3;i++){const a=i*2.094+f.x*.07;ell(f.x+Math.cos(a)*r*k*.65,f.y-r*k*.8+Math.sin(a)*r*k*.25,r*(.26+k*.38),r*(.22+k*.3),'#777065');}}ctx.globalAlpha=t*t;ell(f.x,f.y,r*(.3+k*.6)*t,r*(.24+k*.4)*t,'#e98b36');ell(f.x,f.y-r*.1,r*.22*t,r*.18*t,'#ffe1a0');ctx.globalAlpha=1;}
+else if(f.k==='puff'){const t=1-k;ctx.globalAlpha=t*.52;ell(f.x,f.y-30*k,8+10*k,6+8*k,'#777167');if(!RM&&B.fx.length<100){ctx.globalAlpha=t*.24;ell(f.x+5*k,f.y-24*k,5+8*k,4+6*k,'#aca69a');}ctx.globalAlpha=1;}
 else if(f.k==='dust'){ctx.globalAlpha=(1-k)*.45;ell(f.x,f.y-6*k,5+9*k,3+4*k,'#b9a77c');ctx.globalAlpha=1;}
 else if(f.k==='num'){ctx.globalAlpha=Math.min(1,(1-k)*2);ctx.font='800 15px system-ui,sans-serif';ctx.textAlign='center';ctx.lineWidth=3.5;ctx.strokeStyle='#120f08';const yy=f.y-22*k;ctx.strokeText('-'+f.v,f.x,yy);ctx.fillStyle=f.c;ctx.fillText('-'+f.v,f.x,yy);ctx.globalAlpha=1;}}
 }
