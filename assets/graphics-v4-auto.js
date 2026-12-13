@@ -1,6 +1,7 @@
 /* Automatic V4.5 sprite generation, lazy directional atlas cache.
    V4.51: coalesced scheduling and fair processing of pending atlases.
    V4.52: adjacent-direction atlas fallback prevents visual model switching during turns.
+   V4.53: nearest same-team atlas for turns up to 90 degrees.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
@@ -111,12 +112,16 @@ async function pump(){
  finally{active=null;notify();if(enabled&&pending.size)schedulePump();else clearAsset();}
 }
 function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});schedulePump();}
-// Keep the same model, team and animation state during a one-sector turn.
- // The requested exact direction still builds asynchronously.
+// Preserve model/team/state during rapid turns, searching at most 90 degrees.
+ // Prefer the nearest direction; use recency only to break equal-distance ties.
+ // Never use an opposite-facing atlas. The exact direction still builds asynchronously.
 function nearbyAtlas(type,d,team){
- const left=cache.get(key(type,normalize(d-1),team)),right=cache.get(key(type,normalize(d+1),team));
- if(!left)return right;if(!right)return left;
- return left.last>=right.last?left:right;
+ for(let step=1;step<=2;step++){
+  const left=cache.get(key(type,normalize(d-step),team)),right=cache.get(key(type,normalize(d+step),team));
+  if(left&&right)return left.last>=right.last?left:right;
+  if(left||right)return left||right;
+ }
+ return undefined;
 }
 function draw(g,type,d,s,f,scale,team=0){if(!enabled||!counts[s])return false;d=normalize(d);team=teamId(team);let e=cache.get(key(type,d,team));if(!e){request(type,d,team);e=nearbyAtlas(type,d,team);if(!e)return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);return true;}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
