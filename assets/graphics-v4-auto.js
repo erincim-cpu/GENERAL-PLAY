@@ -4,6 +4,7 @@
    V4.53: nearest same-team atlas for turns up to 90 degrees.
    V4.54: temporary mirrored same-team view for otherwise unsupported sharp turns.
    V4.55: angular-error-ranked normal/reflected fallback for smoother turns.
+   V4.56: stable equal-angle fallback and one-shot frame clamping.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
@@ -116,18 +117,18 @@ async function pump(){
 function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});schedulePump();}
 // V4.55: choose the lowest angular error across same-team normal and mirrored
 // candidates. Prefer a non-mirrored view at equal error; never exceed 90 degrees.
+// Keep the same deterministic tie order across units and frames. Cache recency
+// is for eviction only, not visual direction selection.
 function bestFallback(type,d,team){
  for(let step=0;step<=2;step++){
-  let best=null;
   const directions=step===0?[d]:[normalize(d-step),normalize(d+step)];
   for(const flip of [false,true]){
    for(const facing of directions){
     const source=flip?normalize(-facing):facing;
     if((step===0&&!flip)||(flip&&source===facing))continue;
     const e=cache.get(key(type,source,team));
-    if(e&&(!best||e.last>best.e.last))best={e,flip};
+    if(e)return {e,flip};
    }
-   if(best)return best;
   }
  }
  return null;
@@ -143,7 +144,8 @@ function draw(g,type,d,s,f,scale,team=0){
   e=fallback.e;flip=fallback.flip;
  }
  e.last=++serial;
- const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];
+ const n=counts[s],i=Number.isFinite(f)?Math.floor(f):0;
+ const frame=s==='fire'||s==='death'?Math.max(0,Math.min(n-1,i)):((i%n)+n)%n;
  const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);
  if(flip){g.save();g.scale(-1,1);}
  try{g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);}
