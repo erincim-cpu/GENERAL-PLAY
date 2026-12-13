@@ -6,6 +6,7 @@
    V4.55: angular-error-ranked normal/reflected fallback for smoother turns.
    V4.56: stable equal-angle fallback and one-shot frame clamping.
    V4.57: automatic WebGL context recovery, preserving ready and saved atlases.
+   V4.58: seamless alternating tank tread cycle and eased turret/barrel recoil.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
@@ -13,7 +14,7 @@ const types=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar',
 const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=16,MAX_QUEUE=16;
 const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let scheduled=false,active=null,enabled=true,contextLost=false,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
 try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
-const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':['cav','ltank','mtank','heavy'].includes(t)?':r50':''),normalize=d=>((Math.round(d)%8)+8)%8;
+const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':tank[t]?':r58':t==='cav'?':r50':''),normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
 function notify(){root.dispatchEvent(new Event('general-v4-status'));}
 function snapshot(){return {enabled,error,contextLost,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null,saved:saved.size,restored,generated,diskError};}
@@ -62,16 +63,25 @@ function prepare(E,type,team){
  if(tank[type])source.traverse(n=>{if(n.name==='turret'||n.name==='barrel'||/^wheel_(left|right)_/.test(n.name)||n.userData?.generalTread)nodes.push({n,p:n.position.clone(),q:n.quaternion.clone()});});
  asset={type,team,source,holder,mixer,clips,nodes,span,action:null};return asset;
 }
+// Tank shoes alternate plain and grip meshes; even step counts keep the
+// pattern identical at the loop boundary.
+function tankTravel(s,f,n){return s==='walk'?6*f/n:s==='run'?12*f/n:0;}
+function tankMotion(s,f,n){
+ const t=f/Math.max(1,n-1),cy=f/n*Math.PI*2;
+ const kick=s==='fire'?([0,.22,1,.58,.18,0][f]||0):0;
+ return {yaw:s==='idle'?Math.sin(cy)*.035:0,pitch:s==='fire'?-kick*.055:0,
+ recoil:kick*.085,wheel:s==='walk'?cy:s==='run'?cy*2:0,tilt:s==='death'?t*.20:0};
+}
 function pose(E,A,s,f,d){
  const {T,pivot,renderer,scene,camera}=E,n=counts[s];let tilt=0;
  if(A.action){A.action.stop();A.action=null;}
  if(A.mixer){const clip=A.clips.get(s);if(!clip)throw Error('Animasyon klibi eksik: '+s);A.action=A.mixer.clipAction(clip);A.action.reset();A.action.setLoop(T.LoopOnce,1);A.action.clampWhenFinished=true;A.action.play();A.mixer.setTime(clip.duration*(['idle','walk','run'].includes(s)?f/n:f/(n-1)));}
  else{
-  const p=root.GeneralModelParts.phases(s,f,n);tilt=p.tilt;
+  const p=tank[A.type]?tankMotion(s,f,n):root.GeneralModelParts.phases(s,f,n);tilt=p.tilt;
   for(const {n:node,p:pos,q} of A.nodes){node.position.copy(pos);node.quaternion.copy(q);
    if(node.name==='turret')node.rotateY(p.yaw);
-   else if(node.name==='barrel'){node.rotateX(p.pitch);node.position.z-=p.recoil*.35;}
-   else if(node.userData?.generalTread){const m=node.userData.generalTread,travel=s==='walk'?5*f/n:s==='run'?11*f/n:0,[z,y,a]=root.GeneralModelParts.treadPath(m.phase+travel/m.count,m.halfLength,m.radius);node.position.set(pos.x,m.centerY+y,z);node.rotation.set(a,0,0);}
+   else if(node.name==='barrel'){node.rotateX(p.pitch);node.position.z-=tank[A.type]?p.recoil:p.recoil*.35;}
+   else if(node.userData?.generalTread){const m=node.userData.generalTread,travel=tankTravel(s,f,n),[z,y,a]=root.GeneralModelParts.treadPath(m.phase+travel/m.count,m.halfLength,m.radius);node.position.set(pos.x,m.centerY+y,z);node.rotation.set(a,0,0);}
    else node.rotateX(p.wheel);
   }
  }
