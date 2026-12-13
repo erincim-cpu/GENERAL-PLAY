@@ -3,6 +3,7 @@
    V4.52: adjacent-direction atlas fallback prevents visual model switching during turns.
    V4.53: nearest same-team atlas for turns up to 90 degrees.
    V4.54: temporary mirrored same-team view for otherwise unsupported sharp turns.
+   V4.55: angular-error-ranked normal/reflected fallback for smoother turns.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
@@ -113,23 +114,23 @@ async function pump(){
  finally{active=null;notify();if(enabled&&pending.size)schedulePump();else clearAsset();}
 }
 function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});schedulePump();}
-// Preserve model/team/state during rapid turns, searching at most 90 degrees.
- // Prefer the nearest direction; use recency only to break equal-distance ties.
- // Never use an opposite-facing atlas. The exact direction still builds asynchronously.
-function nearbyAtlas(type,d,team){
- for(let step=1;step<=2;step++){
-  const left=cache.get(key(type,normalize(d-step),team)),right=cache.get(key(type,normalize(d+step),team));
-  if(left&&right)return left.last>=right.last?left:right;
-  if(left||right)return left||right;
+// V4.55: choose the lowest angular error across same-team normal and mirrored
+// candidates. Prefer a non-mirrored view at equal error; never exceed 90 degrees.
+function bestFallback(type,d,team){
+ for(let step=0;step<=2;step++){
+  let best=null;
+  const directions=step===0?[d]:[normalize(d-step),normalize(d+step)];
+  for(const flip of [false,true]){
+   for(const facing of directions){
+    const source=flip?normalize(-facing):facing;
+    if((step===0&&!flip)||(flip&&source===facing))continue;
+    const e=cache.get(key(type,source,team));
+    if(e&&(!best||e.last>best.e.last))best={e,flip};
+   }
+   if(best)return best;
+  }
  }
- return undefined;
-}
-// A reflected view has the requested screen-facing direction, unlike a distant
-// unreflected atlas. Use it temporarily only when the existing nearby fallback
-// cannot help. The exact, non-reflected atlas is always requested and preferred.
-function reflectedAtlas(type,d,team){
- const reflected=normalize(-d);
- return reflected===d?undefined:cache.get(key(type,reflected,team));
+ return null;
 }
 function draw(g,type,d,s,f,scale,team=0){
  if(!enabled||!counts[s])return false;
@@ -137,9 +138,9 @@ function draw(g,type,d,s,f,scale,team=0){
  let e=cache.get(key(type,d,team)),flip=false;
  if(!e){
   request(type,d,team);
-  e=nearbyAtlas(type,d,team);
-  if(!e){e=reflectedAtlas(type,d,team);flip=!!e;}
-  if(!e)return false;
+  const fallback=bestFallback(type,d,team);
+  if(!fallback)return false;
+  e=fallback.e;flip=fallback.flip;
  }
  e.last=++serial;
  const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];
