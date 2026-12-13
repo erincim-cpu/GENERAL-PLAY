@@ -104,7 +104,46 @@ async function pump(){
  finally{active=null;notify();if(enabled&&pending.size)setTimeout(pump,0);else clearAsset();}
 }
 function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});setTimeout(pump,0);}
-function draw(g,type,d,s,f,scale,team=0){if(!enabled||!counts[s])return false;d=normalize(d);team=teamId(team);const e=cache.get(key(type,d,team));if(!e){request(type,d,team);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);return true;}
+/* Graphics & Animation 2.1: keep the same team's detailed model during small turns.
+   Exact firing/death directions retain the existing fallback. No simulation changes. */
+function nearbyAtlas(type,d,team){
+ for(const offset of [-1,1]){
+  const e=cache.get(key(type,normalize(d+offset),team));
+  if(e)return e;
+ }
+ return null;
+}
+let groundShadow=null;
+function drawGroundShadow(g,type,scale,state,frame){
+ if(['fighter','bomber','zeppelin'].includes(type))return;
+ if(!groundShadow){
+  groundShadow=document.createElement('canvas');groundShadow.width=64;groundShadow.height=32;
+  const x=groundShadow.getContext('2d');if(!x){groundShadow=null;return;}
+  x.save();x.translate(32,16);x.scale(1,.45);
+  const grad=x.createRadialGradient(0,0,2,0,0,31);
+  grad.addColorStop(0,'rgba(16,13,8,0.38)');grad.addColorStop(.55,'rgba(16,13,8,0.24)');grad.addColorStop(1,'rgba(16,13,8,0)');
+  x.fillStyle=grad;x.fillRect(-32,-36,64,72);x.restore();
+ }
+ const vehicle=['acar','ltank','mtank','heavy','gun','atgun','aa'].includes(type);
+ const width=scale*(vehicle?.69:type==='cav'?.56:.34),height=width*.42;
+ // The atlas foot anchor is at world y=0. Shadow stays under the ground unit.
+ g.save();if(state==='death')g.globalAlpha*=Math.max(.25,1-frame*.09);
+ g.drawImage(groundShadow,-width/2,-height/2+1,width,height);g.restore();
+}
+function draw(g,type,d,s,f,scale,team=0){
+ if(!enabled||!counts[s]||!Number.isFinite(f)||!Number.isFinite(scale)||scale<=0)return false;
+ d=normalize(d);team=teamId(team);let e=cache.get(key(type,d,team));
+ if(!e){
+  request(type,d,team);
+  if(s==='idle'||s==='walk'||s==='run')e=nearbyAtlas(type,d,team);
+  if(!e)return false;
+ }
+ e.last=++serial;
+ const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];
+ const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);
+ drawGroundShadow(g,type,tuned,s,frame);
+ g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);return true;
+}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
 root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
 refreshDisk();if(enabled){request('rifle',3,0);request('rifle',7,1);}
