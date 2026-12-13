@@ -1340,13 +1340,13 @@ function directionalFlyer(u){
  const a=directionalAsset(u.type),q=p(u.x,u.y),T=B.time,goal=p(BASE[u.team?0:1],7);
  const ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
  let dir=u._a01dir??a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
- if(u.aimX!=null&&ft<rate+.6&&!u.mv){const target=p(u.aimX,u.aimY??u.y);dir=a.direction(target.x-q.x,target.y-q.y,dir);}
- else if(u._a01x!=null&&u.mv)dir=a.direction(q.x-u._a01x,q.y-u._a01y,dir);
+ if(u.aimX!=null&&ft<rate+.6&&!u.mv){const target=p(u.aimX,u.aimY??u.y);dir=a01Heading(u,a,target.x-q.x,target.y-q.y,dir,T,true);}
+ else if(u._a01x!=null&&u.mv)dir=a01Heading(u,a,q.x-u._a01x,q.y-u._a01y,dir,T);
  u._a01dir=dir;u._a01x=q.x;u._a01y=q.y;
  const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);
  A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir,T});if(A01last.size>500)A01last.delete(A01last.keys().next().value);
  const bt=T-(u.born??-9),k=bt<.4?.5+.5*bt/.4:1,z=u.type==='zeppelin',bob=Math.sin(T*(z?1.4:3)+u.ph)*(z?2:3);
- const state=ft>=0&&ft<dur?'fire':u.mv?'run':'walk',frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(T*(z?6:12)+(u.ph||0))%a.counts[state];
+ const state=ft>=0&&ft<dur?'fire':u.mv?'run':'walk',frame=a01Frame(u,T,state,a.counts,z?6:12,Math.min(5,Math.max(0,Math.floor(ft/dur*6))));
  ctx.save();ctx.translate(q.x,q.y-FLY_Z*k+bob);ctx.scale(US*k,US*k);a.draw(ctx,dir,state,frame,z?205:130,u.team);ctx.restore();
  const by=q.y-FLY_Z*k+bob-(z?62:35);ctx.fillStyle='#111';ctx.fillRect(q.x-15,by,30,5);ctx.fillStyle=u.team?'#cf5b4b':'#6aa7cc';ctx.fillRect(q.x-15,by,30*Math.max(0,u.hp/u.max),5);
 }
@@ -1367,19 +1367,44 @@ if(fired){row=team?3:2;fi=Math.min(3,Math.floor((BASE_RATE-B.bcool[team])/.4*4))
 ctx.save();if(team)ctx.scale(-1,1);sp3('hq',team,row,fi);if(B.bhit&&B.time-B.bhit[team]<.1){ctx.globalAlpha=.55;sp3('hq',team,row,fi,'w');ctx.globalAlpha=1;}ctx.restore();return -SP3H.hq-6;}
 /* Asset 01 display-only state: direction follows projected movement or aim. */
 const A01last=new Map(), A01dead=new WeakMap();
+// Graphics & Animation V2.2: render-only clock and movement direction hysteresis.
+const A01motion=new WeakMap(),A01heading=new WeakMap();
+function a01Frame(u,T,state,counts,hz,fireFrame,live=true){
+ if(state==='fire'){A01motion.delete(u);return fireFrame;}
+ if(!live)return Math.floor(Math.max(0,T)*hz+(u.ph||0))%counts[state];
+ const n=counts[state];let m=A01motion.get(u);
+ if(!m||T<m.t){m={t:T,state,phase:((u.ph||0)/n%1+1)%1,hz};A01motion.set(u,m);}
+ const dt=Math.min(.12,Math.max(0,T-m.t));
+ const moving=s=>s==='walk'||s==='run';
+ if(m.state!==state&&!(moving(m.state)&&moving(state))){m.phase=0;m.hz=hz;}
+ m.hz+=(hz-m.hz)*(1-Math.exp(-dt*12));
+ m.phase=(m.phase+dt*m.hz/n)%1;m.t=T;m.state=state;
+ return Math.min(n-1,Math.floor(m.phase*n));
+}
+function a01Heading(u,a,dx,dy,dir,T,immediate=false){
+ if(Math.hypot(dx,dy)<.15)return dir;
+ const next=a.direction(dx,dy,dir);
+ if(immediate||next===dir){A01heading.delete(u);return next;}
+ let h=A01heading.get(u);
+ if(!h||h.dir!==next||T<h.t){h={dir:next,t:T};A01heading.set(u,h);}
+ // A large turn is accepted immediately; small changes must persist briefly.
+ const step=Math.abs(next-dir);
+ if(Math.min(step,8-step)>=2||T-h.t>=.065){A01heading.delete(u);return next;}
+ return dir;
+}
 function directionalAsset(t){if(userSP3Keys.has(t))return null;const legacy=t==='rifle'?window.GeneralAsset01:t==='mg'?window.GeneralAsset02:t==='at'?window.GeneralAsset03:t==='storm'?window.GeneralAsset04:t==='cav'?window.GeneralAsset05:t==='gun'?window.GeneralAsset06:t==='mortar'?window.GeneralAsset07:t==='atgun'?window.GeneralAsset08:t==='aa'?window.GeneralAsset09:t==='acar'?window.GeneralAsset10:t==='ltank'?window.GeneralAsset11:t==='mtank'?window.GeneralAsset12:t==='heavy'?window.GeneralAsset13:t==='fighter'?window.GeneralAsset14:t==='bomber'?window.GeneralAsset15:t==='zeppelin'?window.GeneralAsset16:null;return window.GeneralGraphicsV2?window.GeneralGraphicsV2.adapt(t,legacy):legacy;}
 function a01Live(u,T,live){
  const a=directionalAsset(u.type),q=p(u.x,u.y),ft=T-(u.fireT??-9),rate=types[u.type].rate||1,dur=Math.min(.5,Math.max(.25,rate*.8));
  const goal=p(BASE[u.team?0:1],7);
  let dir=u._a01dir??a.direction(goal.x-q.x,goal.y-q.y,u.team?4:0);
- if(live&&u.aimX!=null&&ft<rate+.6&&!u.mv){const t=p(u.aimX,u.aimY??u.y);dir=a.direction(t.x-q.x,t.y-q.y,dir);}
- else if(live&&u.mv&&u._a01x!=null)dir=a.direction(q.x-u._a01x,q.y-u._a01y,dir);
+ if(live&&u.aimX!=null&&ft<rate+.6&&!u.mv){const t=p(u.aimX,u.aimY??u.y);dir=a01Heading(u,a,t.x-q.x,t.y-q.y,dir,T,true);}
+ else if(live&&u.mv&&u._a01x!=null)dir=a01Heading(u,a,q.x-u._a01x,q.y-u._a01y,dir,T);
  u._a01x=q.x;u._a01y=q.y;u._a01dir=dir;
  if(live){if(!u.mv)u._a01moving=null;else if(u._a01moving==null)u._a01moving=T;
   const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir,T});
   if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
  const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
- const frame=state==='fire'?Math.min(5,Math.floor(ft/dur*6)):Math.floor(Math.max(0,T)*(state==='run'?13:state==='walk'?8:3)+(u.ph||0))%a.counts[state];
+ const frame=a01Frame(u,T,state,a.counts,state==='run'?13:state==='walk'?8:3,Math.min(5,Math.max(0,Math.floor(ft/dur*6))),live);
  a.draw(ctx,dir,state,frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104,u.team);
 }
 function a01Dead(d){
