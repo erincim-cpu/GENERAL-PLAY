@@ -6,7 +6,8 @@ const counts=Object.freeze({idle:4,walk:8,run:8,fire:6,death:8});
 const dirs=Object.freeze(['N','NE','E','SE','S','SW','W','NW']);
 const rows=Object.keys(counts), registry=new Map(), entries=new Map(), adapters=new Map(), MAX_READY=32, MAX_LOADING=2, PILOT_READY=8;
 let active=0,serial=0;
-const normalize=(dir)=>((Math.round(dir)%8)+8)%8;
+const normalize=(dir)=>Number.isFinite(dir)?((Math.round(dir)%8)+8)%8:0;
+const frameIndex=(state,frame)=>{const n=counts[state],f=Number.isFinite(frame)?Math.floor(frame):0;return state==='death'?Math.max(0,Math.min(n-1,f)):((f%n)+n)%n;};
 const key=(type,d)=>type+':'+d;
 function register(type,config){
  if(!config||!Array.isArray(config.urls)||config.urls.length!==8||!Number.isInteger(config.cell)||config.cell<64||config.cell>256||
@@ -21,7 +22,7 @@ function trim(){
 }
 function pump(){
  while(active<MAX_LOADING){
-  const e=[...entries.values()].find(v=>v.state==='queued');if(!e)break;
+  let e;for(const candidate of entries.values())if(candidate.state==='queued'&&(!e||candidate.last>e.last))e=candidate;if(!e)break;
   e.state='loading';active++;
   const im=new Image();im.decoding='async';
   const done=(ok)=>{active--;if(entries.get(e.key)===e){e.state=ok?'ready':'failed';if(ok){e.image=im;e.last=++serial;}trim();}pump();};
@@ -38,8 +39,8 @@ function request(type,d){
 }
 function draw(g,type,dir,state,frame,scale,team=null){
  const cfg=registry.get(type),row=rows.indexOf(state);if(!cfg||row<0)return false;
- let e=request(type,dir);if(!e||e.state!=='ready'){const d=normalize(dir);e=[...entries.values()].filter(v=>v.type===type&&v.state==='ready').sort((a,b)=>Math.min(Math.abs(a.d-d),8-Math.abs(a.d-d))-Math.min(Math.abs(b.d-d),8-Math.abs(b.d-d)))[0];if(!e)return false;e.last=++serial;}
- const n=counts[state],f=((Math.floor(frame)%n)+n)%n,c=cfg.cell,s=scale*cfg.scale;
+ const e=request(type,dir);if(!e||e.state!=='ready')return false; // exact direction; legacy renderer covers pending atlases
+ const f=frameIndex(state,frame),c=cfg.cell,s=scale*cfg.scale;
  g.drawImage(e.image,f*c,row*c,c,c,-s/2,-s*cfg.anchor,s,s);return true;
 }
 function adapt(type,legacy){
