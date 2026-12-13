@@ -5,19 +5,31 @@
    V4.54: temporary mirrored same-team view for otherwise unsupported sharp turns.
    V4.55: angular-error-ranked normal/reflected fallback for smoother turns.
    V4.56: stable equal-angle fallback and one-shot frame clamping.
+   V4.57: automatic WebGL context recovery, preserving ready and saved atlases.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
 const types=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar','ltank','mtank','heavy','fighter','bomber','zeppelin'];
 const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=16,MAX_QUEUE=16;
-const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let scheduled=false,active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
+const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let scheduled=false,active=null,enabled=true,contextLost=false,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
 try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
 const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':['cav','ltank','mtank','heavy'].includes(t)?':r50':''),normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
 function notify(){root.dispatchEvent(new Event('general-v4-status'));}
-function snapshot(){return {enabled,error,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null,saved:saved.size,restored,generated,diskError};}
+function snapshot(){return {enabled,error,contextLost,ready:cache.size,types:new Set([...cache.values()].map(e=>e.type)).size,pending:pending.size,failed:failed.size,active:active?.type||null,saved:saved.size,restored,generated,diskError};}
 function dispose(obj){if(!obj)return;const seen=new Set;obj.traverse(n=>{if(n.geometry&&!seen.has(n.geometry)){seen.add(n.geometry);n.geometry.dispose();}for(const m of Array.isArray(n.material)?n.material:[n.material])if(m&&!seen.has(m)){seen.add(m);for(const t of Object.values(m))if(t?.isTexture&&!seen.has(t)){seen.add(t);t.dispose();}m.dispose();}});}
 function clearAsset(){if(asset){asset.mixer?.stopAllAction();engine?.pivot.remove(asset.holder);dispose(asset.source);asset=null;}}
+function onContextLost(e){
+ e.preventDefault();if(contextLost)return;
+ contextLost=true;error='WebGL bağlamı geçici olarak kayboldu; hazır grafikler veya V2/V1 kullanılıyor.';
+ epoch++;pending.clear();notify();
+}
+function onContextRestored(){
+ if(!contextLost)return;
+ contextLost=false;error='';failed.clear();
+ if(enabled){request('rifle',3,0);request('rifle',7,1);}
+ notify();
+}
 async function init(){
  if(engine)return engine;
  if(!enginePromise)enginePromise=(async()=>{
@@ -26,7 +38,8 @@ async function init(){
   const scene=new T.Scene();scene.add(new T.HemisphereLight(0xe5ecff,0x696052,2));const keyLight=new T.DirectionalLight(0xfff2dd,3.1);keyLight.position.set(-4,8,5);scene.add(keyLight);const fill=new T.DirectionalLight(0xd7e6ff,1.4);fill.position.set(5,4,-4);scene.add(fill);
   try{const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');const room=new RoomEnvironment(),pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(room,.04).texture;room.dispose();pm.dispose();}catch(e){}
   const camera=new T.OrthographicCamera(-2,2,2,-2,.01,1000);camera.position.set(0,100,100);camera.lookAt(0,0,0);const pivot=new T.Group();scene.add(pivot);
-  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();error='WebGL bağlamı kayboldu; V2/V1 kullanılıyor.';epoch++;pending.clear();notify();});
+  renderer.domElement.addEventListener('webglcontextlost',onContextLost);
+  renderer.domElement.addEventListener('webglcontextrestored',onContextRestored);
   engine={T,renderer,scene,camera,pivot};return engine;
  })().catch(e=>{enginePromise=null;throw e;});
  return enginePromise;
@@ -114,7 +127,7 @@ async function pump(){
  try{await build(job);}catch(e){if(job.epoch===epoch){failed.add(job.key);if(!engine){error='3B motor açılamadı: '+e.message;}else console.warn('V4 atlas fallback',job.key,e.message);}}
  finally{active=null;notify();if(enabled&&pending.size)schedulePump();else clearAsset();}
 }
-function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});schedulePump();}
+function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(contextLost&&!saved.has(k))return;if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});schedulePump();}
 // V4.55: choose the lowest angular error across same-team normal and mirrored
 // candidates. Prefer a non-mirrored view at equal error; never exceed 90 degrees.
 // Keep the same deterministic tie order across units and frames. Cache recency
@@ -152,7 +165,7 @@ function draw(g,type,d,s,f,scale,team=0){
  finally{if(flip)g.restore();}
  return true;
 }
-function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
+function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){if(!contextLost)error='';request('rifle',3,0);request('rifle',7,1);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
 root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
 refreshDisk();if(enabled){request('rifle',3,0);request('rifle',7,1);}
 })(window);
