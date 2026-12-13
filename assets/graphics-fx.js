@@ -1,4 +1,4 @@
-/* GRAPHICS 1.2 — cached, deterministic canvas effects. Rendering only. */
+/* GRAPHICS 1.3 — prioritized, bounded canvas effects. Rendering only. */
 (function(root){
 'use strict';
 const kinds=new Set(['flash','boom','puff','dust','hit','splash']);
@@ -17,9 +17,18 @@ function prepare(){return stamps||(stamps={
  smoke:stamp([[0,'#776e60e8'],[.45,'#8c8375bc'],[.75,'#9b938568'],[1,'#9b938500']]),
  dust:stamp([[0,'#aa9165cc'],[.48,'#baaa8588'],[1,'#baaa8500']])
  });}
-function begin(effects){let n=0;for(const f of effects)if(kinds.has(f.k))n++;return {left:Math.min(n,72),detail:n>40?1:n>20?3:5};}
+const priority=['flash','boom','hit','splash','puff','dust'];
+function begin(effects){
+ const groups=priority.map(()=>[]);let n=0;
+ for(const f of effects){const i=priority.indexOf(f.k);if(i<0||!Number.isFinite(f.x)||!Number.isFinite(f.y)||!(f.max>0))continue;groups[i].push(f);n++;}
+ const limit=72,selected=new Set();
+ for(const group of groups)for(let i=group.length-1;i>=0&&selected.size<limit;i--)selected.add(group[i]);
+ return {left:selected.size,selected,detail:n>40?1:n>20?3:5};
+}
 function draw(g,f,budget){
- if(!kinds.has(f.k)||budget.left<=0||!Number.isFinite(f.x)||!Number.isFinite(f.y)||!(f.max>0))return false;
+ if(!kinds.has(f.k))return false;
+ // Handled but not drawn: do not fall back to the legacy renderer for excess particles.
+ if(!budget.selected.has(f)||budget.left<=0)return true;
  budget.left--;
  const t=clamp(f.t/f.max),fade=1-t,r=Math.max(3,Math.min(90,f.r||20)),seed=f.x*.19+f.y*.37;
  const s=prepare(),base=g.globalAlpha;
