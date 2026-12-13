@@ -1,10 +1,11 @@
 /* Automatic V4.5 sprite generation, lazy directional atlas cache.
+   V4.51: coalesced scheduling and fair processing of pending atlases.
    Uses the exact model builders used by Asset Studio. No combat changes. */
 (function(root){
 'use strict';
 const types=['rifle','mg','at','storm','cav','gun','mortar','atgun','aa','acar','ltank','mtank','heavy','fighter','bomber','zeppelin'];
 const tank={ltank:'light',mtank:'medium',heavy:'heavy'},counts={idle:4,walk:8,run:8,fire:6,death:8},states=Object.keys(counts),C=128,MAX_READY=16,MAX_QUEUE=16;
-const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
+const cache=new Map(),pending=new Map(),failed=new Set(),saved=new Set();const disk=root.GeneralV4Disk;let restored=0,generated=0,diskError='',diskEpoch=0;let scheduled=false,active=null,enabled=true,error='',serial=0,epoch=0,enginePromise=null,engine=null,asset=null;
 try{enabled=localStorage.getItem('general-graphics-choice')!=='v2';}catch(e){}
 const teamId=t=>t===1||t===true?1:0,key=(t,d,team=0)=>t+':'+d+':'+teamId(team)+(['rifle','mg','at','storm'].includes(t)?':r49':['cav','ltank','mtank','heavy'].includes(t)?':r50':''),normalize=d=>((Math.round(d)%8)+8)%8;
 const sleep=()=>new Promise(ok=>setTimeout(ok,0));
@@ -97,13 +98,18 @@ async function build(job){
  if(!enabled||job.epoch!==epoch||error){canvas.width=canvas.height=1;return;}
  cache.set(job.key,{...job,canvas,last:++serial});trim();generated++;await persist(job,canvas);
 }
+function schedulePump(){
+ if(scheduled||active||!enabled||!pending.size)return;
+ scheduled=true;setTimeout(()=>{scheduled=false;void pump();},0);
+}
 async function pump(){
  if(active||!enabled||!pending.size)return;
- const job=[...pending.values()].sort((a,b)=>b.last-a.last)[0];pending.delete(job.key);active=job;notify();
+ // Oldest surviving request first: busy units cannot indefinitely starve other atlases.
+ const job=pending.values().next().value;pending.delete(job.key);active=job;notify();
  try{await build(job);}catch(e){if(job.epoch===epoch){failed.add(job.key);if(!engine){error='3B motor açılamadı: '+e.message;}else console.warn('V4 atlas fallback',job.key,e.message);}}
- finally{active=null;notify();if(enabled&&pending.size)setTimeout(pump,0);else clearAsset();}
+ finally{active=null;notify();if(enabled&&pending.size)schedulePump();else clearAsset();}
 }
-function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});setTimeout(pump,0);}
+function request(type,d,team=0){if(!enabled||!types.includes(type))return;d=normalize(d);team=teamId(team);const k=key(type,d,team);if(cache.has(k)||failed.has(k)||active?.key===k)return;const old=pending.get(k);if(old){old.last=++serial;return;}if(pending.size>=MAX_QUEUE){const first=[...pending.values()].sort((a,b)=>a.last-b.last)[0];pending.delete(first.key);}pending.set(k,{key:k,type,d,team,epoch,last:++serial});schedulePump();}
 function draw(g,type,d,s,f,scale,team=0){if(!enabled||!counts[s])return false;d=normalize(d);team=teamId(team);const e=cache.get(key(type,d,team));if(!e){request(type,d,team);return false;}e.last=++serial;const frame=((Math.floor(f)%counts[s])+counts[s])%counts[s];const tuned=scale*({cav:1.10,ltank:.94,mtank:1,heavy:1.06}[type]||1);g.drawImage(e.canvas,frame*C,states.indexOf(s)*C,C,C,-tuned/2,-tuned*330/512,tuned,tuned);return true;}
 function setEnabled(on){enabled=!!on;epoch++;pending.clear();failed.clear();if(on){error='';if(engine?.renderer.getContext().isContextLost()){clearAsset();engine=null;enginePromise=null;}request('rifle',3);}try{localStorage.setItem('general-graphics-choice',enabled?'v4':'v2');}catch(e){}notify();}
 root.GeneralV4Auto=Object.freeze({draw,request,setEnabled,snapshot,resetDisk,get enabled(){return enabled;}});
