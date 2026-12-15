@@ -1,0 +1,23 @@
+{
+  "id": "GP01_RUN_E",
+  "unit": "GP-01 rifle infantry",
+  "action": "run",
+  "direction": "E",
+  "status": "candidate",
+  "source": "GP01_RUN_E_candidate.png",
+  "sourceWidth": 1774,
+  "sourceHeight": 887,
+  "columns": 4,
+  "rows": 2,
+  "frames": 8,
+  "sourceSha256": "2dd6d4f4da1e6ac053f464c456bb7f7d81f403e86aad34336fb56bca51a35d9d",
+  "qa": {
+    "direction": "pass (visual)",
+    "action": "run candidate (visual)",
+    "camera": "too horizontal; target 35 degrees not verified",
+    "alpha": "fail: alpha range 207–251, no fully transparent pixels",
+    "loop": "untested",
+    "integration": "not integrated"
+  },
+  "notes": "Original unmodified image retained at user's request. Do not use in runtime until alpha cleanup, camera review, frame alignment and loop testing."
+}
