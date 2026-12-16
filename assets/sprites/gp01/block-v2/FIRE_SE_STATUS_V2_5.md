@@ -1,0 +1,3 @@
+# GP01 FIRE SE V2.5
+
+Six candidate frames, 256x256 cells, 3 columns x 2 rows. Low-alpha background residue cleaned, muzzle flash/smoke areas manually separated from the soldier. Independent procedural muzzle and smoke prototype sheets (4 frames, 128px cells). All six soldier frames nonempty and within cell bounds. Visual direction, exact camera angle, barrel edges and ground pivot still require review. Local artifact: GP01_FIRE_SE_V2_5_Paket.zip. No PNG binaries uploaded by this commit. No gameplay code changes. Next: remaining seven firing directions; same master army, second army derived through selective palette mapping.
