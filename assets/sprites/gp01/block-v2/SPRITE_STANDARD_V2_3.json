@@ -1,0 +1,86 @@
+{
+  "version": "2.3",
+  "unit": "GP01",
+  "style": "detailed block 2.5D",
+  "masterArmy": "blue-gray",
+  "secondArmy": "derive via selective palette mapping; preserve skin, wood, leather and alpha",
+  "camera": {
+    "projection": "orthographic",
+    "elevationDegrees": 35
+  },
+  "directions": [
+    "N",
+    "NE",
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW"
+  ],
+  "cell": {
+    "width": 256,
+    "height": 256,
+    "pivot": [
+      128,
+      224
+    ],
+    "pivotStatus": "target; validate per sequence"
+  },
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "walk": {
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "fire": {
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    "reload": {
+      "frames": 6,
+      "fps": 6,
+      "loop": false
+    },
+    "hit": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "death": {
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "totalMasterFrames": 336,
+  "paths": {
+    "reference": "assets/sprites/gp01/block-v2/reference/GP01_BASE_8DIR.png",
+    "source": "assets/sprites/gp01/block-v2/candidates/<action>/GP01_<ACTION>_<DIR>_candidate.png",
+    "approved": "assets/sprites/gp01/block-v2/approved/GP01_<ACTION>.png",
+    "derived": "assets/sprites/gp01/block-v2/derived/khaki/GP01_<ACTION>.png",
+    "manifest": "assets/sprites/gp01/block-v2/atlas_manifest.json"
+  },
+  "atlasLayout": "rows = directions in fixed order; columns = chronological frames; final PNG RGBA, 256px cells",
+  "qa": [
+    "correct character and direction",
+    "correct frame count",
+    "true alpha; no baked ground/shadow or labels",
+    "no clipping or overlaps",
+    "consistent scale and ground pivot",
+    "visual playback and loop/terminal pose verification"
+  ],
+  "integration": "No gameplay changes during sprite production; integrate only after full set approval and test.",
+  "status": "Specification only; no new sprite binaries or runtime changes in this commit."
+}
