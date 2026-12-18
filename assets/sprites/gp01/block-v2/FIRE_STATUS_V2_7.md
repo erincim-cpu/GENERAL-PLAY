@@ -1,0 +1,3 @@
+# GP01 FIRE V2.7
+
+Local artifact: GP01_FIRE_8Yon_V2_7.zip. Eight direction rows N NE E SE S SW W NW, six 256px RGBA cells each, 1536x2048 atlas. Preserves previous NE, SE and mirrored NW candidates. Extracted 30 source frames from five new directions E W N S SW. Low-alpha residue and detached components removed. Mixed original atlas includes baked effects, possible clipped muzzle effects, and requires pivot, scale and motion review. Effect-free draft uses source frames 1,2,2,2,6,6 for each new direction (15 reused slots). Not final; no claim of 48 distinct effect-free frames. Archive integrity and new cell bounds checked. No sprite binaries uploaded in this commit. No gameplay changes. Next: improve effect-free firing poses and produce reload candidates.
