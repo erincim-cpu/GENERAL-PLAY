@@ -415,6 +415,7 @@ window.__sprReady=Promise.all(Object.entries(SPR_SRC).flatMap(([k,a])=>a.map((u,
 <script src="assets/asset16-directional.js"></script>
 <script src="assets/asset-studio-model-rig.js?v=38"></script><script src="assets/asset-studio-v50-tanks.js?v=50"></script><script src="assets/asset-studio-v49-infantry.js?v=49"></script><script src="assets/asset-studio-v50-support.js?v=50"></script><script src="assets/asset-studio-v45-units.js?v=45"></script><script src="assets/graphics-v48-palette.js?v=48"></script><script src="assets/graphics-v4-disk.js?v=50"></script><script src="assets/graphics-v4-auto.js?v=58"></script><script src="assets/graphics-v2.js?v=48"></script>
 <script src="assets/graphics-v2-config.js"></script>
+<script src="assets/gp01-v33.js?v=33"></script>
 <script src="assets/graphics-v2-pilot.js?v=50"></script>
 <script>
 /* 8.5 · SPRITE SHEET'LER: dışarıda üretilen kare kare animasyonlar (0 = mavi, 1 = kızıl). SHM: kare sayısı, kare boyu, ölçek, taban hizası. */
@@ -1397,6 +1398,7 @@ function a01Live(u,T,live){
  if(live){if(!u.mv)u._a01moving=null;else if(u._a01moving==null)u._a01moving=T;
   const key=u.type+':'+u.team+':'+Math.round(u.x*10)+':'+Math.round(u.y*10);A01last.set(key,{x:u.x,y:u.y,team:u.team,type:u.type,dir,T});
   if(A01last.size>500)A01last.delete(A01last.keys().next().value);}
+ if(u.type==='rifle'&&window.GeneralGP01?.live(ctx,u,T,live,dir,ft,dur,rate))return;
  const state=!live?'idle':ft>=0&&ft<dur?'fire':u.mv?(u.sl||T-(u._a01moving??T)<.45?'walk':'run'):'idle';
  const frame=a58Frame(u,T,state,ft,dur,a.counts[state]);
  a.draw(ctx,dir,state,frame,u.type==='heavy'?176:u.type==='mtank'?170:u.type==='ltank'?154:u.type==='acar'?148:u.type==='aa'?136:u.type==='atgun'?146:u.type==='gun'?142:u.type==='cav'?132:u.type==='mortar'?120:104,u.team);
@@ -1405,6 +1407,7 @@ function a01Dead(d){
  const a=directionalAsset(d.type);let dir=A01dead.get(d);
  if(dir==null){const q=p(d.x,d.y),goal=p(BASE[d.team?0:1],7);dir=a.direction(goal.x-q.x,goal.y-q.y,d.team?4:0);let dist=.4;
  for(const v of A01last.values()){if(v.team!==d.team||v.type!==d.type)continue;const n=Math.hypot(v.x-d.x,v.y-d.y);if(n<dist&&Math.abs(B.time-v.T)<2.5){dir=v.dir;dist=n;}}A01dead.set(d,dir);}
+ if(d.type==='rifle'&&window.GeneralGP01?.dead(ctx,d,dir))return;
  a.draw(ctx,dir,'death',Math.min(7,Math.floor(d.t/.8*8)),d.type==='zeppelin'?205:d.type==='fighter'?130:d.type==='heavy'?211:d.type==='mtank'?170:d.type==='ltank'?154:d.type==='acar'?148:d.type==='aa'?136:d.type==='atgun'?146:d.type==='gun'?142:d.type==='cav'?132:d.type==='mortar'?120:104,d.team);
 }
 
