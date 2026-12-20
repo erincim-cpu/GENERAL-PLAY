@@ -1,0 +1,741 @@
+{
+  "source_repository": "erincim-cpu/general-1918-1944",
+  "source_path": "assets/gemini",
+  "source_tree": "4a2e4f1186b70597bdabfa0288fa274f7e4169f4",
+  "destination_path": "assets/gemini-v1",
+  "total_images": 146,
+  "total_bytes": 169975087,
+  "files": [
+    {
+      "path": "aa_ates_gemini.png",
+      "sha": "303981a5c041ee839519ddb31a1c5c71a584ab48",
+      "bytes": 2730912
+    },
+    {
+      "path": "aa_bekleme_gemini.jpg",
+      "sha": "59252aad45a9e494d9d40d6efa6196211504f3d8",
+      "bytes": 425782
+    },
+    {
+      "path": "aa_kos_gemini.png",
+      "sha": "a8fdb55793221e1f192650f1476e95efbc7d5bdc",
+      "bytes": 3123309
+    },
+    {
+      "path": "aa_olum_gemini.png",
+      "sha": "3391f65dc413d01611ffecd5fc9aae4bfdea9a31",
+      "bytes": 3320604
+    },
+    {
+      "path": "acar_ates_gemini.png",
+      "sha": "e7512c2d8a475a537b3c58669207162cd867eaf8",
+      "bytes": 2798340
+    },
+    {
+      "path": "acar_bekleme_gemini.jpg",
+      "sha": "05496d553051180ad9fe71c4bed59609f234a9f3",
+      "bytes": 380546
+    },
+    {
+      "path": "acar_kos_gemini.png",
+      "sha": "5e5158073722d02480aa5d7fb9d13fa38a338fb8",
+      "bytes": 2591402
+    },
+    {
+      "path": "acar_olum_gemini.png",
+      "sha": "5ad4c5f8e9f84e6f5e53e1e1737fbb6cf4a47c50",
+      "bytes": 2913982
+    },
+    {
+      "path": "at_ates_gemini.png",
+      "sha": "cf4799fcb3fdced063272902b19f0f89cb1d9452",
+      "bytes": 1902957
+    },
+    {
+      "path": "at_bekleme_gemini.jpg",
+      "sha": "433fd560d5e67a3a6f169e7a3d2256eaa2b1e50d",
+      "bytes": 527003
+    },
+    {
+      "path": "at_kos_gemini.png",
+      "sha": "803d70444d41172e590e3acfd33f40adb3e109d5",
+      "bytes": 1869414
+    },
+    {
+      "path": "at_olum_gemini.png",
+      "sha": "634add59a8a57e7a6c2fe34405990479c1c8148f",
+      "bytes": 2633916
+    },
+    {
+      "path": "atgun_ates_gemini.png",
+      "sha": "5eee6ff32b9ac4076d19858b3e0adebf77501936",
+      "bytes": 3088260
+    },
+    {
+      "path": "atgun_bekleme_gemini.jpg",
+      "sha": "4b7df487f84fd3a825396c7b6987666376b08db7",
+      "bytes": 400515
+    },
+    {
+      "path": "atgun_kos_gemini.png",
+      "sha": "dbb4691f02ffae66abfce51cf9bc93325c9f4d26",
+      "bytes": 2623316
+    },
+    {
+      "path": "atgun_olum_gemini.png",
+      "sha": "babb6e2d03b15e0de1927d231720b0ae6d2686ac",
+      "bytes": 3421678
+    },
+    {
+      "path": "bomber_bekleme_gemini.jpg",
+      "sha": "83ab66220215e684a66d8d582e8cd7837c92c755",
+      "bytes": 497563
+    },
+    {
+      "path": "bomber_kos_gemini.png",
+      "sha": "7852aa39fa33a7b50e12e9d0e69abb46640c7ec5",
+      "bytes": 3454647
+    },
+    {
+      "path": "bomber_olum_gemini.png",
+      "sha": "06a76a73b631f1a0cfe20aef3e83ba512e4e40f0",
+      "bytes": 3647523
+    },
+    {
+      "path": "cav_ates_gemini.png",
+      "sha": "5216c1987e2a8b6765f81a7764a57a60f6519887",
+      "bytes": 2385271
+    },
+    {
+      "path": "cav_bekleme_gemini.jpg",
+      "sha": "ba585249cb274f929be76fe711401d02cb8ad908",
+      "bytes": 494376
+    },
+    {
+      "path": "cav_kos_gemini.png",
+      "sha": "889c9b5472648394de23875db9b0c57d5c187487",
+      "bytes": 2076783
+    },
+    {
+      "path": "cav_olum_gemini.png",
+      "sha": "82a97e8f59c0fb4d558406a0be569a2e7e0ca820",
+      "bytes": 2294165
+    },
+    {
+      "path": "eski/aa_ates_genis_ham.jpg",
+      "sha": "7dfa0968f56bee838f2703e4c53e13a38267b6c2",
+      "bytes": 229141
+    },
+    {
+      "path": "eski/aa_kos_genis_ham.jpg",
+      "sha": "6196f45398de398a75385d5521188c7dd8e184af",
+      "bytes": 279637
+    },
+    {
+      "path": "eski/aa_olum_genis_ham.jpg",
+      "sha": "26c620cd8a04fbac0f55527b5f603fc21960cb30",
+      "bytes": 304298
+    },
+    {
+      "path": "eski/acar_ates_genis_ham.jpg",
+      "sha": "d578f8e6e81ee11e8c8849f7f1704ddfba110b72",
+      "bytes": 245363
+    },
+    {
+      "path": "eski/acar_kos_genis_ham.jpg",
+      "sha": "76fe2f2f39a18a20d3ef3753b50dbb85fed1851c",
+      "bytes": 248000
+    },
+    {
+      "path": "eski/acar_olum_genis_ham.jpg",
+      "sha": "ed7b17f06a0c287729b4bc76897c43d358e5dc4b",
+      "bytes": 265434
+    },
+    {
+      "path": "eski/at_ates_farkli_stil.jpg",
+      "sha": "bbfc27cd6f71c355060016a30b89489818f7f5c0",
+      "bytes": 637406
+    },
+    {
+      "path": "eski/at_ates_genis_ham.jpg",
+      "sha": "3fa3a45517a19a2655a21a871df0d71b77766443",
+      "bytes": 182981
+    },
+    {
+      "path": "eski/at_bekleme_gemini.jpg",
+      "sha": "7518a37e5582e49e6c2b4258480b979c771b883e",
+      "bytes": 586579
+    },
+    {
+      "path": "eski/at_kos_farkli_stil.jpg",
+      "sha": "a5c0478a9310b9562a4bff45cd203806adeddb93",
+      "bytes": 596880
+    },
+    {
+      "path": "eski/at_kos_genis_ham.jpg",
+      "sha": "5860e73d0884da5f01e7e1d88477ba66604949a8",
+      "bytes": 182360
+    },
+    {
+      "path": "eski/at_olum_genis_ham.jpg",
+      "sha": "f8ac66efa65b0bc4ef0759f447a622f955505b58",
+      "bytes": 244231
+    },
+    {
+      "path": "eski/atgun_ates_genis_ham.jpg",
+      "sha": "fc29502d90275030116d9ca126870891497bb83a",
+      "bytes": 270218
+    },
+    {
+      "path": "eski/atgun_kos_genis_ham.jpg",
+      "sha": "23501ada865d73aa06e9a3f107eba94e912a70c5",
+      "bytes": 231693
+    },
+    {
+      "path": "eski/atgun_kos_namlu_ters.png",
+      "sha": "c31d94d897ebf936ccfc085b6bc20fc76f8c0645",
+      "bytes": 3216151
+    },
+    {
+      "path": "eski/atgun_olum_genis_ham.jpg",
+      "sha": "278cf5817f7771247614bc005f5329e2139f8e9e",
+      "bytes": 313995
+    },
+    {
+      "path": "eski/bomber_kos_genis_ham.jpg",
+      "sha": "f21141c93b1f0abb204df8876ec5bb7d414a95e1",
+      "bytes": 337885
+    },
+    {
+      "path": "eski/bomber_olum_genis_ham.jpg",
+      "sha": "623d778437dfaa0223302e739e39dd92247c057c",
+      "bytes": 332701
+    },
+    {
+      "path": "eski/cav_ates_genis_ham.jpg",
+      "sha": "6e46a2ec7a3fd81d95005caee7de790e57afc625",
+      "bytes": 195313
+    },
+    {
+      "path": "eski/cav_kos_farkli_stil.jpg",
+      "sha": "4523d58019299aaa23f2368a40335973edf3638b",
+      "bytes": 643932
+    },
+    {
+      "path": "eski/cav_kos_genis_ham.jpg",
+      "sha": "3fd853fae1a876db6a6b46bf066e1de76d0febce",
+      "bytes": 190213
+    },
+    {
+      "path": "eski/cav_olum_genis_ham.jpg",
+      "sha": "65baf191b71deef5df27cedb58d02d9959ee7cb9",
+      "bytes": 221989
+    },
+    {
+      "path": "eski/fighter_kos_genis_ham.jpg",
+      "sha": "d9556ac00c73fe964b7eed938c543c558afa4a63",
+      "bytes": 294451
+    },
+    {
+      "path": "eski/fighter_olum_genis_ham.jpg",
+      "sha": "58a61991387ae2a8f1de762fdc83f8b1f465142d",
+      "bytes": 297514
+    },
+    {
+      "path": "eski/flame_ates_genis_ham.jpg",
+      "sha": "55a9cf1a97bd70abb08f000238c5da347b084270",
+      "bytes": 216690
+    },
+    {
+      "path": "eski/flame_kos_genis_ham.jpg",
+      "sha": "4a6094920031a9156abdd06011d0dd1985b232c5",
+      "bytes": 189902
+    },
+    {
+      "path": "eski/flame_olum_genis_ham.jpg",
+      "sha": "302debb07a623ef52878426d92dee0a27f4eea59",
+      "bytes": 232250
+    },
+    {
+      "path": "eski/gren_ates_farkli_stil.jpg",
+      "sha": "06bc91b3c44082872b70a36def0cb849ced84243",
+      "bytes": 663532
+    },
+    {
+      "path": "eski/gren_ates_genis_ham.jpg",
+      "sha": "a136d8f9ff21154c303be6a19d1c8fb49e8611af",
+      "bytes": 183931
+    },
+    {
+      "path": "eski/gren_bekleme_gemini.jpg",
+      "sha": "5dd647a97ed88f2d40482875051841a59a523e20",
+      "bytes": 498098
+    },
+    {
+      "path": "eski/gren_kos_farkli_stil.jpg",
+      "sha": "df647245aea812874c526a83cecacb3cea04f465",
+      "bytes": 680305
+    },
+    {
+      "path": "eski/gren_kos_genis_ham.jpg",
+      "sha": "fd735ffa441729088b3b1a952be9d5a4ba746fec",
+      "bytes": 193540
+    },
+    {
+      "path": "eski/gren_olum_genis_ham.jpg",
+      "sha": "a0a6a7cdddde7bf14a3d9a85e0498cf77462d613",
+      "bytes": 217266
+    },
+    {
+      "path": "eski/gun_ates_genis_ham.jpg",
+      "sha": "cd37895f665a1f433dd8e95c548ae5a671aeb880",
+      "bytes": 264530
+    },
+    {
+      "path": "eski/gun_ates_iki_asker.png",
+      "sha": "81fb1451090a3cf498ea3c989175e459549cd96e",
+      "bytes": 3415913
+    },
+    {
+      "path": "eski/gun_kos_genis_ham.jpg",
+      "sha": "8bc27c135882795fcb6fd9a0e7b3eed22c7a1312",
+      "bytes": 261415
+    },
+    {
+      "path": "eski/gun_kos_iki_asker.png",
+      "sha": "d7208acc825f6da0a3523f8765e9000255b2a5b8",
+      "bytes": 3423508
+    },
+    {
+      "path": "eski/gun_olum_genis_ham.jpg",
+      "sha": "fae33450eea7cee4b1680b4f67b443137175b031",
+      "bytes": 324371
+    },
+    {
+      "path": "eski/hareketsiz_4c0e5a15.jpg",
+      "sha": "ff353f00dd420d8b9ccf2e65916e317277fc8f09",
+      "bytes": 567271
+    },
+    {
+      "path": "eski/hareketsiz_4c18e839.jpg",
+      "sha": "5d15faea4d0b80965b0ad0a6d5fd110266af2f9c",
+      "bytes": 548596
+    },
+    {
+      "path": "eski/hareketsiz_78cb0159.jpg",
+      "sha": "4bcf57a91b578117b456b85cea25cb2f379aa8ae",
+      "bytes": 598747
+    },
+    {
+      "path": "eski/hareketsiz_storm_2.jpg",
+      "sha": "9e97623a28094871586422254fef257635567c4c",
+      "bytes": 560250
+    },
+    {
+      "path": "eski/heavy_ates_genis_ham.jpg",
+      "sha": "ed3f8eca41d987ec2451d9455f58f8397479a87f",
+      "bytes": 301553
+    },
+    {
+      "path": "eski/heavy_kos_genis_ham.jpg",
+      "sha": "bc70917be56c938c17022a3368625d828926980b",
+      "bytes": 286476
+    },
+    {
+      "path": "eski/heavy_olum_genis_ham.jpg",
+      "sha": "401eed9a07e09aad059e4da9b907b26932955fff",
+      "bytes": 304475
+    },
+    {
+      "path": "eski/ltank_ates_genis_ham.jpg",
+      "sha": "08f1e08c00975ac3e6d12e610af0dcaf4710322b",
+      "bytes": 230356
+    },
+    {
+      "path": "eski/ltank_kos_genis_ham.jpg",
+      "sha": "490715a6fe57711d2ea1e5f1364ddc9d9eb5988e",
+      "bytes": 199985
+    },
+    {
+      "path": "eski/ltank_olum_genis_ham.jpg",
+      "sha": "c157ec2fd240e6096f575ac1c4b3c1deeb9778bf",
+      "bytes": 274309
+    },
+    {
+      "path": "eski/mg_bekleme_gemini.jpg",
+      "sha": "b91c0a051f808e4354483672ab96f6651a02401e",
+      "bytes": 545782
+    },
+    {
+      "path": "eski/mg_olum_genis_ham.jpg",
+      "sha": "8156814cafc18ebb9643dd5156d2d39b026272c4",
+      "bytes": 268401
+    },
+    {
+      "path": "eski/mortar_ates_genis_ham.jpg",
+      "sha": "6e0698e21990ad80d270fd45bc657a62cd3b14cc",
+      "bytes": 250930
+    },
+    {
+      "path": "eski/mortar_kos_genis_ham.jpg",
+      "sha": "c23657ec55eba321d9c45b56e819456cfeb5b044",
+      "bytes": 229387
+    },
+    {
+      "path": "eski/mortar_olum_genis_ham.jpg",
+      "sha": "05628fb3c48133b424b3e3be11603963433b7730",
+      "bytes": 257165
+    },
+    {
+      "path": "eski/mtank_ates_genis_ham.jpg",
+      "sha": "67c3f738015f98aed6df92ea7a27b73ee14fe72a",
+      "bytes": 285080
+    },
+    {
+      "path": "eski/mtank_kos_genis_ham.jpg",
+      "sha": "a1662e67ccbaf8859265b357b65e9fdada3d46dd",
+      "bytes": 300098
+    },
+    {
+      "path": "eski/mtank_olum_genis_ham.jpg",
+      "sha": "e2b8bd10bbabfa87fe4388858e13a50391821113",
+      "bytes": 272675
+    },
+    {
+      "path": "eski/rifle_bekleme_gemini.png",
+      "sha": "c6d19cde1b9a05050fc7921f3e369d1a9c395d56",
+      "bytes": 947088
+    },
+    {
+      "path": "eski/rifle_olum_genis_ham.jpg",
+      "sha": "36e3afe14c6091376adfbfd2885f5cad67f6c763",
+      "bytes": 227788
+    },
+    {
+      "path": "eski/storm_bekleme_gemini.jpg",
+      "sha": "863aaa5d8215ae6060e42cb2d7dca6b46695e6fe",
+      "bytes": 481577
+    },
+    {
+      "path": "eski/storm_kos_gemini_2.jpg",
+      "sha": "2866c4bf9e212397063eb88062dc9a3d8b6c7081",
+      "bytes": 516813
+    },
+    {
+      "path": "eski/storm_olum_genis_ham.jpg",
+      "sha": "9e8b9e06fd28dc48194d2e96320f0cf2c3d5c594",
+      "bytes": 241421
+    },
+    {
+      "path": "eski/zeppelin_kos_genis_ham.jpg",
+      "sha": "8d07a7006cf2ced515f1fb33136e7317fef07ed8",
+      "bytes": 258246
+    },
+    {
+      "path": "eski/zeppelin_olum_genis_ham.jpg",
+      "sha": "7e7c4547e2e8d39aa4a2e65443be5198040d5b98",
+      "bytes": 274943
+    },
+    {
+      "path": "fighter_bekleme_gemini.jpg",
+      "sha": "979c1fccd9aabe49ff29b800cf671a5c3ece35e3",
+      "bytes": 498513
+    },
+    {
+      "path": "fighter_kos_gemini.png",
+      "sha": "af001979f3041dfc193d63c35cf9a943671a750b",
+      "bytes": 3018644
+    },
+    {
+      "path": "fighter_olum_gemini.png",
+      "sha": "1e7d731f52228c1b0a234e660c01b5deb28fbe11",
+      "bytes": 3186621
+    },
+    {
+      "path": "flame_ates_gemini.png",
+      "sha": "ae4bd7969b1d25a5ab1e37c992b3cedb8b783021",
+      "bytes": 2542821
+    },
+    {
+      "path": "flame_bekleme_gemini.jpg",
+      "sha": "46777880abdc2c16af2ebc9fd6ff2d999ef273c3",
+      "bytes": 516773
+    },
+    {
+      "path": "flame_kos_gemini.png",
+      "sha": "0e58fd5fc1b58e57afe101bafa52009d8fa03034",
+      "bytes": 1861009
+    },
+    {
+      "path": "flame_olum_gemini.png",
+      "sha": "2fc967dda9b8be9ce194f973fe4dde2e8b0edaca",
+      "bytes": 2455989
+    },
+    {
+      "path": "gren_ates_gemini.png",
+      "sha": "aafa6096754bcd329ab690c8afd50eee7b03e2ba",
+      "bytes": 1867488
+    },
+    {
+      "path": "gren_bekleme_gemini.jpg",
+      "sha": "5f0788aa8424022994b932c35e700ed16d108e4d",
+      "bytes": 518124
+    },
+    {
+      "path": "gren_kos_gemini.png",
+      "sha": "bb7cbd4023387199dee2c605da97aed94fe9d2c0",
+      "bytes": 1918205
+    },
+    {
+      "path": "gren_olum_gemini.png",
+      "sha": "8649bd465e05b0f44306bfd164e6d30d075814f4",
+      "bytes": 2512051
+    },
+    {
+      "path": "gun_ates_gemini.png",
+      "sha": "1eb5f4881793175d6b666a3677634dc998a3e6d9",
+      "bytes": 3007697
+    },
+    {
+      "path": "gun_bekleme_gemini.jpg",
+      "sha": "6d32383f27d68be60a4cb7969bea04f7bb95a4a5",
+      "bytes": 486569
+    },
+    {
+      "path": "gun_kos_gemini.png",
+      "sha": "64dac9bbfe4cb13692caee7f10bfdf271cefab2e",
+      "bytes": 2705568
+    },
+    {
+      "path": "gun_olum_gemini.png",
+      "sha": "a47e5dd3fed797af852424142c8683219ffae266",
+      "bytes": 3491639
+    },
+    {
+      "path": "heavy_ates_gemini.png",
+      "sha": "43699e11ce6e30fc154298fb7a6acf1741dbe22b",
+      "bytes": 3287050
+    },
+    {
+      "path": "heavy_bekleme_gemini.jpg",
+      "sha": "168ecc5dde964b56e9c25def3313643051718ace",
+      "bytes": 394782
+    },
+    {
+      "path": "heavy_kos_gemini.png",
+      "sha": "d9c38947b11db8a86f39297aa7be11a00615f5bd",
+      "bytes": 2883815
+    },
+    {
+      "path": "heavy_olum_gemini.png",
+      "sha": "8b5c3ddb49a8ae26b2e49a7ed2d380091d2937b5",
+      "bytes": 3463854
+    },
+    {
+      "path": "ltank_ates_gemini.png",
+      "sha": "5155ee332664fbbe6ba9d8c770d37f086f02b81a",
+      "bytes": 2577612
+    },
+    {
+      "path": "ltank_bekleme_gemini.jpg",
+      "sha": "86af364c932cd51007baad6f9962c170692f1adc",
+      "bytes": 365508
+    },
+    {
+      "path": "ltank_kos_gemini.png",
+      "sha": "b890a4cc811d92820ed25439cfbc8bb0ff21c771",
+      "bytes": 1965030
+    },
+    {
+      "path": "ltank_olum_gemini.png",
+      "sha": "46896336b278f6256dc1cc8070cfa56455c351a7",
+      "bytes": 3164255
+    },
+    {
+      "path": "mg_ates_gemini.jpg",
+      "sha": "5b11037f1ee15630b4a1f00c0ce9bd5dcece36c6",
+      "bytes": 577271
+    },
+    {
+      "path": "mg_bekleme_gemini.jpg",
+      "sha": "cfbc2bca27beffb8aa690a1ee24ec86d9df76fc1",
+      "bytes": 540758
+    },
+    {
+      "path": "mg_kos_gemini.jpg",
+      "sha": "c5fa321adbb246919643015a345cfce03e1f8bbf",
+      "bytes": 548144
+    },
+    {
+      "path": "mg_olum_gemini.png",
+      "sha": "4f7913244568ce59a96a4ce2a611d3343ae83d7b",
+      "bytes": 2849630
+    },
+    {
+      "path": "mortar_ates_gemini.png",
+      "sha": "56662f463f2b3c8d9b4db915d71275d08814aa4d",
+      "bytes": 2912080
+    },
+    {
+      "path": "mortar_bekleme_gemini.jpg",
+      "sha": "e55e883d4093801c32d980d056133c54d5eedd76",
+      "bytes": 543059
+    },
+    {
+      "path": "mortar_kos_gemini.png",
+      "sha": "0eb47a77fdb6611e823ea35b3ff3ce9d7e09ab17",
+      "bytes": 2373031
+    },
+    {
+      "path": "mortar_olum_gemini.png",
+      "sha": "8efa552fa28c2a49430e6d1d28cb4f2d8ec1c976",
+      "bytes": 2825787
+    },
+    {
+      "path": "mtank_ates_gemini.png",
+      "sha": "dc1dc6062aff0b1720db98c25307a537b862fb87",
+      "bytes": 3102371
+    },
+    {
+      "path": "mtank_bekleme_gemini.png",
+      "sha": "5884c57cb07bc05aa7b3062d07215446a403a450",
+      "bytes": 781650
+    },
+    {
+      "path": "mtank_kos_gemini.png",
+      "sha": "28d28d71c13e09c8de45a704ed8b36d977d4ec80",
+      "bytes": 3206435
+    },
+    {
+      "path": "mtank_olum_gemini.png",
+      "sha": "7a97cb0eb04b2a290fec9e9d28bef0dd4bab1cf7",
+      "bytes": 2948950
+    },
+    {
+      "path": "rifle_ates_gemini.jpg",
+      "sha": "2f7c475a8603105ec15b4368a02f1c9d4f715510",
+      "bytes": 527596
+    },
+    {
+      "path": "rifle_bekleme_gemini.jpg",
+      "sha": "bef968e247431cd145fc7356c683baab88a4a45d",
+      "bytes": 490179
+    },
+    {
+      "path": "rifle_kos_gemini.jpg",
+      "sha": "93897940255124afb6ff2a24c09c4cfd197b45ec",
+      "bytes": 506844
+    },
+    {
+      "path": "rifle_olum_gemini.png",
+      "sha": "71c62b698fe5874640deae42625f91399256d1db",
+      "bytes": 2543602
+    },
+    {
+      "path": "storm_ates_gemini.jpg",
+      "sha": "512fec7e5041e0ff60b599496dafc07cc7dd9b52",
+      "bytes": 578147
+    },
+    {
+      "path": "storm_bekleme_gemini.jpg",
+      "sha": "2e25f2e274fca1848406262fbca78d7a7474758e",
+      "bytes": 502131
+    },
+    {
+      "path": "storm_kos_gemini.jpg",
+      "sha": "e65f9982a79834b1192335e2679c49b8097781ba",
+      "bytes": 514645
+    },
+    {
+      "path": "storm_olum_gemini.png",
+      "sha": "c2f1b748bb9f92d8cd00260af99a3d7b1e7e408c",
+      "bytes": 2691497
+    },
+    {
+      "path": "yeni/aarocket_atlas_kizil.png",
+      "sha": "c597b0fc0e44cd6b20e93a50227082a5ef651d3d",
+      "bytes": 171636
+    },
+    {
+      "path": "yeni/aarocket_atlas_mavi.png",
+      "sha": "9a95060f7775f0b13b4be9524167673f27dce624",
+      "bytes": 171523
+    },
+    {
+      "path": "yeni/fighter2_atlas_kizil.png",
+      "sha": "2ba0c8e65834dce504916b68ce74096acf24614c",
+      "bytes": 200750
+    },
+    {
+      "path": "yeni/fighter2_atlas_mavi.png",
+      "sha": "8b34e1782f499054f2f7fa6163b7104b1e511ae7",
+      "bytes": 200966
+    },
+    {
+      "path": "yeni/interceptor_atlas_kizil.png",
+      "sha": "f46dd3b473405cb008271f4a0ad2e8c56c7569a3",
+      "bytes": 190252
+    },
+    {
+      "path": "yeni/interceptor_atlas_mavi.png",
+      "sha": "296f2720cee542a60d67b65e75819b684c88d2f0",
+      "bytes": 191217
+    },
+    {
+      "path": "yeni/para_atlas_kizil.png",
+      "sha": "4fe6f90c4ac2148d03b69072fd81390e88dbc0f9",
+      "bytes": 293873
+    },
+    {
+      "path": "yeni/para_atlas_mavi.png",
+      "sha": "a609b7f8db1509f14d4d62d852063ebf287fbc2f",
+      "bytes": 294127
+    },
+    {
+      "path": "yeni/para_inis_atlas_kizil.png",
+      "sha": "7837fa2577481b2198854bbd1ecd2df1d5616998",
+      "bytes": 213723
+    },
+    {
+      "path": "yeni/para_inis_atlas_mavi.png",
+      "sha": "d40da6e55de0c0ea1d4b7a6f6a7557f2d326554a",
+      "bytes": 213456
+    },
+    {
+      "path": "yeni/sniper_atlas_kizil.png",
+      "sha": "496d453818486f410d8fa5a9d21fc21e690c424d",
+      "bytes": 305449
+    },
+    {
+      "path": "yeni/sniper_atlas_mavi.png",
+      "sha": "af60c704a3c0d113a4c9ac09e7fe87920edbf1fa",
+      "bytes": 304449
+    },
+    {
+      "path": "yeni/transport_atlas_kizil.png",
+      "sha": "b58b20530420d9057b8749a54e3fcc23a4926e2d",
+      "bytes": 265030
+    },
+    {
+      "path": "yeni/transport_atlas_mavi.png",
+      "sha": "d976b27afeade225bf9a48a5f429fde9995bbcf2",
+      "bytes": 265061
+    },
+    {
+      "path": "zeppelin_bekleme_gemini.jpg",
+      "sha": "fa52e56542d03c64294d19e648a28130b7d79ff4",
+      "bytes": 348318
+    },
+    {
+      "path": "zeppelin_kos_gemini.png",
+      "sha": "1b2fd3c5f65e36b629b7db75d4e72920880318fd",
+      "bytes": 2805236
+    },
+    {
+      "path": "zeppelin_olum_gemini.png",
+      "sha": "848197ce19b6562492890d4762a5744dc78f960b",
+      "bytes": 3141305
+    }
+  ],
+  "note": "Source inventory only; inclusion here does not mean imported. Verify destination tree hashes."
+}
